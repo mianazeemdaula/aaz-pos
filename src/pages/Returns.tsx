@@ -16,7 +16,8 @@ async function printSaleReceipt(saleId: number) {
     try {
         const s = await saleService.get(saleId);
         const items = (s.items ?? []).map(i => ({
-            name: i.variant?.product?.name ?? `#${i.variant?.barcode ?? i.variantId}`,
+            name: `${i.couponGift ? 'GIFT - ' : ''}${i.variant?.product?.name ?? `#${i.variant?.barcode ?? i.variantId}`}`,
+            nameUrdu: i.variant?.product?.nameUrdu && `${i.couponGift ? 'تحفہ - ' : ''}${i.variant.product.nameUrdu}`,
             qty: i.quantity,
             price: i.unitPrice,
             discount: Math.round(((i.discount * Math.abs(i.quantity)) + Number.EPSILON) * 100) / 100,
@@ -28,7 +29,7 @@ async function printSaleReceipt(saleId: number) {
             items,
             customer: s.customer,
             subtotal,
-            discountAmount: s.discount,
+            discountAmount: s.discount - (s.couponDiscount ?? 0),
             taxAmount: s.taxAmount,
             grandTotal: s.totalAmount,
             paidAmount: s.paidAmount,
@@ -39,6 +40,7 @@ async function printSaleReceipt(saleId: number) {
                 amount: p.amount,
             })),
             isDuplicate: true,
+            coupon: s.coupon && s.couponDiscount ? { code: s.coupon.code, discount: s.couponDiscount } : null,
             fbrInvoiceId: s.taxInvoiceId,
             fbrQrUrl: s.taxInvoiceId ? s.taxInvoiceId.toString() : null,
         };

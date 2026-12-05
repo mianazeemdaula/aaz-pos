@@ -13,7 +13,7 @@ import {
 
 export type ReportId =
     | 'overall-business' | 'payables-receivables' | 'daily'
-    | 'sales' | 'detailed-sales' | 'cashier-sales'
+    | 'sales' | 'detailed-sales' | 'cashier-sales' | 'category-sales'
     | 'purchases' | 'detailed-purchases' | 'purchase-recommendation'
     | 'inventory' | 'inventory-variants' | 'stock-variants'
     | 'cost-above-sale-price' | 'stock-alert' | 'stock-negative' | 'stock-low'
@@ -66,6 +66,7 @@ export const REPORT_GROUPS: ReportGroup[] = [
             { id: 'sales', label: 'Sales Report', description: 'Revenue, COGS, gross profit & all invoices', icon: ShoppingCart, color: tint.accent, params: ['dates', 'user'], endpoint: '/reports/sales' },
             { id: 'detailed-sales', label: 'Customer Sales Report', navLabel: 'Customer Sales', description: 'Detailed sales transactions showing item details', icon: ShoppingCart, color: tint.positive, params: ['dates', 'customer'], endpoint: '/reports/detailed-sales' },
             { id: 'cashier-sales', label: 'Cashier Sales Summary', navLabel: 'Cashier Sales', description: 'Sales totals, payment accounts breakdown & credit sales details per cashier', icon: Users, color: tint.accent, params: ['dates', 'user'], endpoint: '/reports/cashier-sales' },
+            { id: 'category-sales', label: 'Category Sales Report', navLabel: 'Category Sales', description: 'Net sales, returns, cost & profit per category with item breakdown — filter by category', icon: BarChart2, color: tint.positive, params: ['dates', 'category'], endpoint: '/reports/category-sales' },
         ],
     },
     {

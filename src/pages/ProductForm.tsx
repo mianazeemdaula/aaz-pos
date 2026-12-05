@@ -238,6 +238,7 @@ export function ProductForm() {
 
     const [form, setForm] = useState({
         name: '',
+        nameUrdu: '',
         categoryId: undefined as number | undefined,
         brandId: undefined as number | undefined,
         description: '',
@@ -294,6 +295,7 @@ export function ProductForm() {
             const def = p.variants?.find(v => v.isDefault) ?? p.variants?.[0];
             setForm({
                 name: p.name || '',
+                nameUrdu: p.nameUrdu || '',
                 categoryId: p.categoryId,
                 brandId: p.brandId ?? undefined,
                 description: p.description || '',
@@ -354,6 +356,7 @@ export function ProductForm() {
         try {
             const payload = {
                 name: form.name,
+                nameUrdu: form.nameUrdu,
                 categoryId: form.categoryId,
                 brandId: form.brandId || undefined,
                 description: form.description || undefined,
@@ -467,6 +470,10 @@ export function ProductForm() {
                         <div className={cellHalf}>
                             <label className={lbl}>Product Name *</label>
                             <input value={form.name} onChange={e => f('name', e.target.value)} className={inp} placeholder="Enter product name" />
+                        </div>
+                        <div className={cellHalf}>
+                            <label className={lbl}>Urdu Name</label>
+                            <input value={form.nameUrdu} onChange={e => f('nameUrdu', e.target.value)} className={inp} dir="rtl" lang="ur" placeholder="اردو نام (اردو بل پر پرنٹ ہوگا)" />
                         </div>
                         <div className={cellHalf}>
                             <label className={lbl}>Barcode *</label>

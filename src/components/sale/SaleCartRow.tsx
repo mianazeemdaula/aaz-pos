@@ -1,6 +1,6 @@
 import { Trash2 } from 'lucide-react';
 import type { CartItem, PriceType } from './types';
-import { computeLine, fmt } from './types';
+import { computeLine, fmt, roundedCostPrice } from './types';
 import { posTable, rowTone } from '../pos/PosKit';
 
 interface SaleCartRowProps {
@@ -46,7 +46,11 @@ export function SaleCartRow({
   // A percentage discount is capped at 100 anyway; a fixed one at the line
   // price. The cashier's own limit tightens whichever applies, so the input
   // cannot be nudged past what the API would accept.
-  const percentCeiling = maxDiscountPercent ?? 100;
+  // A running promotion's share is the shop's, so it raises the ceiling.
+  const promoPercent = item.price > 0 ? ((item.promoAllowance ?? 0) / item.price) * 100 : 0;
+  const percentCeiling = maxDiscountPercent === null ? 100 : Math.min(100, maxDiscountPercent + promoPercent);
+  // The badge shows while the discount on the line is (at least) the offer's.
+  const onOffer = item.qty > 0 && (item.promoAllowance ?? 0) > 0 && item.discount > 0 && !!item.promoName;
   const discountCeiling =
     item.discountType === 'PERCENTAGE' ? percentCeiling : (item.price * percentCeiling) / 100;
   const clampDiscount = (v: number) => Math.min(discountCeiling, Math.max(0, v));
@@ -56,6 +60,9 @@ export function SaleCartRow({
   const variants = item.product.variants ?? [];
   const hasRetail = item.variant.retail != null;
   const hasWholesale = item.variant.wholesale != null;
+  // Selling at cost is a price override, so only users who may change prices get it.
+  const costPrice = roundedCostPrice(item.variant, item.product);
+  const hasCost = allowPriceChange && costPrice > 0;
   const isReturn = item.qty < 0;
   const td = posTable.td;
 
@@ -78,6 +85,14 @@ export function SaleCartRow({
           {isReturn && (
             <span className="shrink-0 px-1 rounded-sm bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-400 text-[10px] font-semibold uppercase tracking-wide">
               Return
+            </span>
+          )}
+          {onOffer && (
+            <span
+              className="shrink-0 max-w-[160px] truncate px-1 rounded-sm bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400 text-[10px] font-semibold"
+              title={item.discountAuto === false ? `Offer: ${item.promoName} (discount edited by cashier)` : `Offer: ${item.promoName}`}
+            >
+              {item.promoName}
             </span>
           )}
         </div>
@@ -191,7 +206,7 @@ export function SaleCartRow({
       </td>
 
       <td className={td}>
-        {hasRetail || hasWholesale ? (
+        {hasRetail || hasWholesale || hasCost ? (
           <select
             value={item.priceType}
             onChange={e => changePriceType(idx, e.target.value as PriceType)}
@@ -202,6 +217,7 @@ export function SaleCartRow({
             <option value="MRP">MRP</option>
             {hasRetail && <option value="Retail">Retail</option>}
             {hasWholesale && <option value="Wholesale">Wholesale</option>}
+            {hasCost && <option value="Cost">Cost ({costPrice})</option>}
           </select>
         ) : (
           <span className="text-xs text-gray-400">MRP</span>

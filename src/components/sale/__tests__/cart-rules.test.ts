@@ -26,6 +26,7 @@ import {
   type TillLimits,
 } from '../cart-rules';
 import type { CartItem, DiscountType } from '../types';
+import { getVariantPrice, roundedCostPrice } from '../types';
 import type { Product, ProductVariant } from '../../../types/pos';
 
 let nextId = 1;
@@ -415,5 +416,20 @@ describe('default discount type setting', () => {
     expect(parseDiscountType('', 'FIXED')).toBe('FIXED');
     expect(parseDiscountType('percent', 'FIXED')).toBe('FIXED');
     expect(parseDiscountType(true, 'PERCENTAGE')).toBe('PERCENTAGE');
+  });
+});
+
+describe('sell at cost price', () => {
+  it('rounds the unit cost up to a whole rupee, scaled by the pack factor', () => {
+    expect(roundedCostPrice(makeItem({ qty: 1, avgCostPrice: 57.2 }).variant)).toBe(58);
+    expect(roundedCostPrice(makeItem({ qty: 1, avgCostPrice: 60 }).variant)).toBe(60);
+    expect(roundedCostPrice(makeItem({ qty: 1, avgCostPrice: 10.1, factor: 12 }).variant)).toBe(122);
+  });
+
+  it('a line priced at rounded cost passes the below-cost check', () => {
+    const item = makeItem({ qty: 1, avgCostPrice: 57.2 });
+    item.priceType = 'Cost';
+    item.price = getVariantPrice(item.variant, 'Cost');
+    expect(validateLineCostPrices([item])).toBeNull();
   });
 });

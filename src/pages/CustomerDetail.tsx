@@ -58,7 +58,7 @@ export function CustomerDetail() {
               {ledger.map((e, i) => (
                 <div key={i} className="flex items-center justify-between text-xs border-b border-gray-100 dark:border-gray-700 pb-1.5">
                   <div>
-                    <p className="text-gray-700 dark:text-gray-300">{e.description ?? e.note ?? e.type}</p>
+                    <p className="text-gray-700 dark:text-gray-300">{e.description ?? e.note ?? e.reference ?? e.type}</p>
                     <p className="text-gray-400">{new Date(e.date ?? e.createdAt).toLocaleDateString()}</p>
                   </div>
                   <div className="text-right">

@@ -15,6 +15,14 @@ export interface CompanySettings {
   defaultTaxRate: number;
   invoiceNote: string;
   invoiceNoteUrdu: string;
+  /** Sale invoice print language */
+  invoiceLanguage: 'en' | 'ur';
+  /** Lucky-draw slips per entry earned by a coupon sale */
+  luckyDrawCopies: number;
+  /** Cut the paper between the invoice and each lucky-draw slip */
+  luckyDrawCut: boolean;
+  /** QR codes printed at the foot of sale invoices */
+  invoiceQrCodes: InvoiceQr[];
 }
 
 export interface FbrSettings {
@@ -36,6 +44,7 @@ export {
 export type { PermissionModule, ModulePermission, UserPermissions } from './permissions';
 
 import { defaultPermissions, parsePermissions } from './permissions';
+import { parseInvoiceQrs, type InvoiceQr } from '../utils/invoices/invoiceQr';
 import type { PermissionModule, UserPermissions } from './permissions';
 
 // ─── Global Settings ─────────────────────────────────────────────────────────
@@ -57,6 +66,10 @@ const DEFAULT_COMPANY: CompanySettings = {
   defaultTaxRate: 0,
   invoiceNote: '',
   invoiceNoteUrdu: '',
+  invoiceLanguage: 'en',
+  luckyDrawCopies: 1,
+  luckyDrawCut: true,
+  invoiceQrCodes: [],
 };
 
 interface SettingsContextType {
@@ -128,6 +141,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         defaultTaxRate: Number(c.defaultTaxRate ?? 0),
         invoiceNote: (c.invoiceNote as string) ?? DEFAULT_COMPANY.invoiceNote,
         invoiceNoteUrdu: (c.invoiceNoteUrdu as string) ?? DEFAULT_COMPANY.invoiceNoteUrdu,
+        invoiceLanguage: c.invoiceLanguage === 'ur' ? 'ur' : 'en',
+        luckyDrawCopies: Math.min(10, Math.max(1, Math.floor(Number(c.luckyDrawCopies) || 1))),
+        luckyDrawCut: c.luckyDrawCut !== false,
+        invoiceQrCodes: parseInvoiceQrs(c.invoiceQrCodes),
       };
 
       // Parse permissions from user settings (ADMIN always gets full access)

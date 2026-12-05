@@ -1,5 +1,13 @@
 use serde::{Deserialize, Serialize};
 
+/// A shop QR code (payment details, social media page) printed at the foot of the invoice.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThermalQr {
+    #[serde(default)]
+    pub label: String,
+    pub data: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ThermalPayment {
     pub name: String,
@@ -54,6 +62,26 @@ pub struct ThermalInvoice {
     /// Urdu footer note, printed under the English `notes`
     #[serde(default)]
     pub notes_urdu: Option<String>,
+    /// "ur" prints an Urdu, right-to-left invoice; anything else prints English
+    #[serde(default)]
+    pub lang: Option<String>,
+    /// Coupon redeemed on the bill; its amount is not part of `discount_amount`
+    #[serde(default)]
+    pub coupon_code: Option<String>,
+    #[serde(default)]
+    pub coupon_discount: f64,
+    /// Lucky-draw prize of a no-discount coupon
+    #[serde(default)]
+    pub coupon_prize: Option<String>,
+    #[serde(default)]
+    pub extra_qrs: Vec<ThermalQr>,
+    /// Lucky-draw slip for the box: banner, entry number ("1 / 3"), full customer details
+    #[serde(default)]
+    pub lucky_draw: bool,
+    #[serde(default)]
+    pub lucky_draw_entry: Option<String>,
+    #[serde(default)]
+    pub customer_address: Option<String>,
     pub logo_base64: Option<String>,
     #[serde(default)]
     pub fbr_logo_base64: Option<String>,

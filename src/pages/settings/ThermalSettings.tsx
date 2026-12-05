@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import {
-  Loader2, Printer, CheckCircle2, AlertCircle, RefreshCw, Check
+  Loader2, Printer, CheckCircle2, AlertCircle, RefreshCw, Check, Inbox
 } from 'lucide-react';
 import { useGlobalSettings } from '../../contexts/SettingsContext';
-import { saveThermalConfig, listPrinters, printTestSlip, type ThermalPrinterConfig, type PrinterInfo } from '../../utils/thermalPrinter';
+import { saveThermalConfig, listPrinters, printTestSlip, openCashDrawer, type ThermalPrinterConfig, type PrinterInfo } from '../../utils/thermalPrinter';
 import { SettingsHeader } from './SettingsHeader';
 import { inputCls, labelCls, hintCls, sectionNoteCls } from './formStyles';
 
@@ -16,6 +16,7 @@ export function ThermalSettings() {
   const [thermalPrinters, setThermalPrinters] = useState<PrinterInfo[]>([]);
   const [printerLoading, setPrinterLoading] = useState(false);
   const [testingPrint, setTestingPrint] = useState(false);
+  const [testingDrawer, setTestingDrawer] = useState(false);
 
   useEffect(() => {
     setThermal(globalSettings.thermal);
@@ -52,6 +53,19 @@ export function ThermalSettings() {
       });
     } finally {
       setTestingPrint(false);
+    }
+  };
+
+  const sendDrawerKick = async () => {
+    setTestingDrawer(true);
+    setStatusMsg(null);
+    try {
+      await openCashDrawer(thermal);
+      setStatusMsg({ ok: true, text: 'Drawer pulse sent — the drawer should pop open.' });
+    } catch (e) {
+      setStatusMsg({ ok: false, text: e instanceof Error ? e.message : 'Could not open cash drawer.' });
+    } finally {
+      setTestingDrawer(false);
     }
   };
 
@@ -197,10 +211,28 @@ export function ThermalSettings() {
             </p>
           </div>
 
+          <div className="col-span-2">
+            <label className={labelCls}>Cash drawer</label>
+            <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer select-none py-1.5">
+              <input
+                type="checkbox"
+                checked={!!thermal.openCashDrawer}
+                onChange={e => setThermal(t => ({ ...t, openCashDrawer: e.target.checked }))}
+                className="h-3.5 w-3.5 rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+              />
+              Open cash drawer when a sale is saved
+            </label>
+            <p className={hintCls}>
+              Drawer must be plugged into the receipt printer's RJ11/DK port. Opens only when money is
+              taken or refunded — not on credit sales, reprints or other slips.
+            </p>
+          </div>
+
         </div>
 
         {/* Test print — the only way to check a receipt is on paper. */}
         <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={sendTestPrint}
@@ -211,6 +243,17 @@ export function ThermalSettings() {
             {testingPrint ? <Loader2 size={12} className="animate-spin" /> : <Printer size={12} />}
             Send test print
           </button>
+          <button
+            type="button"
+            onClick={sendDrawerKick}
+            disabled={testingDrawer}
+            title="Sends only the drawer-open pulse to the printer above, using the values in this form."
+            className="px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 font-medium rounded-md text-[11px] flex items-center gap-1.5 border border-gray-300 dark:border-gray-600 transition-colors disabled:opacity-50"
+          >
+            {testingDrawer ? <Loader2 size={12} className="animate-spin" /> : <Inbox size={12} />}
+            Open drawer now
+          </button>
+          </div>
         </div>
 
         {/* Action Bar */}

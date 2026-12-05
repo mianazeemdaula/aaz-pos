@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Suspense, lazy, Component, type ReactNode, type ErrorInfo } from 'react';
-import { MainLayout, ProtectedRoute } from './components/layout';
+import { MainLayout, ProtectedRoute, PermissionGuard } from './components/layout';
 import { Login } from './pages/Login';
 import { LicensingGuard } from './components/LicensingGuard';
 import "./App.css";
@@ -52,6 +52,7 @@ const Accounts = lazy(() => import('./pages/Accounts').then(m => ({ default: m.A
 const Users = lazy(() => import('./pages/Users').then(m => ({ default: m.Users })));
 const Reports = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
 const CompanySettings = lazy(() => import('./pages/settings/CompanySettings').then(m => ({ default: m.CompanySettings })));
+const PrintSettings = lazy(() => import('./pages/settings/PrintSettings').then(m => ({ default: m.PrintSettings })));
 const ThermalSettings = lazy(() => import('./pages/settings/ThermalSettings').then(m => ({ default: m.ThermalSettings })));
 const FbrSettings = lazy(() => import('./pages/settings/FbrSettings').then(m => ({ default: m.FbrSettings })));
 const SalesSettings = lazy(() => import('./pages/settings/SalesSettings').then(m => ({ default: m.SalesSettings })));
@@ -59,6 +60,7 @@ const DatabaseSettings = lazy(() => import('./pages/settings/DatabaseSettings').
 const UserPermissionsSettings = lazy(() => import('./pages/settings/UserPermissionsSettings').then(m => ({ default: m.UserPermissionsSettings })));
 // const Admin = lazy(() => import('./pages/Admin').then(m => ({ default: m.Admin })));
 const HeldTransactions = lazy(() => import('./pages/HeldTransactions').then(m => ({ default: m.HeldTransactions })));
+const Coupons = lazy(() => import('./pages/Coupons').then(m => ({ default: m.Coupons })));
 const Promotions = lazy(() => import('./pages/Promotions').then(m => ({ default: m.Promotions })));
 const PromotionForm = lazy(() => import('./pages/PromotionForm').then(m => ({ default: m.PromotionForm })));
 const PromotionItems = lazy(() => import('./pages/PromotionItems').then(m => ({ default: m.PromotionItems })));
@@ -68,6 +70,7 @@ const Returns = lazy(() => import('./pages/Returns').then(m => ({ default: m.Ret
 const Payments = lazy(() => import('./pages/Payments').then(m => ({ default: m.Payments })));
 const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })));
 const PrintLabels = lazy(() => import('./pages/PrintLabels').then(m => ({ default: m.PrintLabels })));
+const Assistant = lazy(() => import('./pages/Assistant').then(m => ({ default: m.Assistant })));
 
 
 const Spinner = () => (
@@ -115,6 +118,7 @@ function App() {
                 <Route path="reports/:reportId" element={<ErrorBoundary><Reports /></ErrorBoundary>} />
                 <Route path="held" element={<ErrorBoundary><HeldTransactions /></ErrorBoundary>} />
                 <Route path="promotions" element={<ErrorBoundary><Promotions /></ErrorBoundary>} />
+                <Route path="coupons" element={<ErrorBoundary><Coupons /></ErrorBoundary>} />
                 <Route path="promotions/new" element={<ErrorBoundary><PromotionForm /></ErrorBoundary>} />
                 <Route path="promotions/:id/edit" element={<ErrorBoundary><PromotionForm /></ErrorBoundary>} />
                 <Route path="promotions/:id/items" element={<ErrorBoundary><PromotionItems /></ErrorBoundary>} />
@@ -123,9 +127,12 @@ function App() {
                 <Route path="returns" element={<ErrorBoundary><Returns /></ErrorBoundary>} />
                 <Route path="payments" element={<ErrorBoundary><Payments /></ErrorBoundary>} />
                 <Route path="print-labels" element={<ErrorBoundary><PrintLabels /></ErrorBoundary>} />
+                {/* AI assistant: same audience as the dashboard figures it reports. */}
+                <Route path="assistant" element={<ErrorBoundary><PermissionGuard module="dashboard"><Assistant /></PermissionGuard></ErrorBoundary>} />
 
                 <Route path="settings" element={<Navigate to="/settings/company" replace />} />
                 <Route path="settings/company" element={<ErrorBoundary><CompanySettings /></ErrorBoundary>} />
+                <Route path="settings/printing" element={<ErrorBoundary><PrintSettings /></ErrorBoundary>} />
                 <Route path="settings/thermal" element={<ErrorBoundary><ThermalSettings /></ErrorBoundary>} />
                 <Route path="settings/fbr" element={<ErrorBoundary><FbrSettings /></ErrorBoundary>} />
                 <Route path="settings/sales" element={<ErrorBoundary><SalesSettings /></ErrorBoundary>} />

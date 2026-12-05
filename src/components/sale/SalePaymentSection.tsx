@@ -1,6 +1,7 @@
 import React from 'react';
-import { Loader2, TrendingUp, CheckCircle2 } from 'lucide-react';
-import type { Account } from '../../types/pos';
+import { Loader2, TrendingUp, CheckCircle2, Ticket, X } from 'lucide-react';
+import type { Account, CouponCheck } from '../../types/pos';
+import { describeCoupon } from '../../utils/coupons';
 import { fmt } from './types';
 import { Kbd, PanelSection, SummaryLine } from '../pos/PosKit';
 
@@ -13,10 +14,20 @@ interface SalePaymentSectionProps {
   setInvoiceDiscount: (val: number) => void;
   /** Largest invoice discount this cashier may apply. `null` = no limit. */
   maxInvoiceDiscount?: number | null;
+  /** Running bill-level offer and what it allows off this invoice, if any. */
+  billPromotion?: { name: string; amount: number } | null;
   isReturnCart: boolean;
   cartLength: number;
   allowCartProfitView?: boolean;
   onOpenProfitModal?: () => void;
+  /** Coupon the till applied by itself, what it takes off, and how far the bill is below its minimum. */
+  coupon?: CouponCheck | null;
+  couponDiscount?: number;
+  couponShortBy?: number;
+  /** The cashier removed a coupon from this bill. */
+  couponsSkipped?: boolean;
+  onRemoveCoupon?: () => void;
+  onRestoreCoupons?: () => void;
 }
 
 const amountInput =
@@ -30,11 +41,19 @@ export function SalePaymentSection({
   invoiceDiscount,
   setInvoiceDiscount,
   maxInvoiceDiscount = null,
+  billPromotion = null,
   isReturnCart,
   cartLength,
   allowCartProfitView,
   onOpenProfitModal,
+  coupon = null,
+  couponDiscount = 0,
+  couponShortBy = 0,
+  couponsSkipped = false,
+  onRemoveCoupon,
+  onRestoreCoupons,
 }: SalePaymentSectionProps) {
+
   return (
     <>
       <PanelSection
@@ -79,9 +98,42 @@ export function SalePaymentSection({
           </div>
         )}
 
+        {coupon && !isReturnCart && (
+          <div className="mt-1.5 pt-1.5 border-t border-dashed border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
+            <span className="min-w-0 text-[13px] text-gray-700 dark:text-gray-300">
+              <span className="inline-flex items-center gap-1 font-medium">
+                <Ticket size={13} className="text-primary-600" /> Coupon {coupon.code}
+              </span>
+              <span className={`block text-[10px] ${couponShortBy > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-green-600 dark:text-green-400'}`}>
+                {couponShortBy > 0 ? `Add ${fmt(couponShortBy)} more for ${describeCoupon(coupon)}` : describeCoupon(coupon)}
+              </span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              {couponDiscount > 0 && <span className="tabular-nums text-[13px] font-semibold text-green-600 dark:text-green-400">− {fmt(couponDiscount)}</span>}
+              {onRemoveCoupon && (
+                <button type="button" onClick={onRemoveCoupon} title="Remove coupon from this bill" aria-label={`Remove coupon ${coupon.code}`}
+                  className="p-1 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10">
+                  <X size={13} />
+                </button>
+              )}
+            </span>
+          </div>
+        )}
+        {!coupon && couponsSkipped && !isReturnCart && onRestoreCoupons && (
+          <button type="button" onClick={onRestoreCoupons}
+            className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700">
+            <Ticket size={12} /> Use coupon
+          </button>
+        )}
+
         <label className="mt-1.5 pt-1.5 border-t border-dashed border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
           <span className="text-[13px] text-gray-700 dark:text-gray-300">
             Invoice discount
+            {billPromotion && (
+              <span className="block text-[10px] font-medium text-green-600 dark:text-green-400 truncate max-w-[180px]" title={`Offer: ${billPromotion.name}`}>
+                Offer: {billPromotion.name} ({fmt(billPromotion.amount)})
+              </span>
+            )}
             {maxInvoiceDiscount !== null && (
               <span className="block text-[10px] text-gray-400">max {fmt(maxInvoiceDiscount)}</span>
             )}
@@ -112,6 +164,7 @@ export function SalePaymentSection({
 interface SaleTotalsSectionProps {
   itemDiscountTotal: number;
   invoiceDiscount: number;
+  couponDiscount?: number;
   taxTotal: number;
   grandTotal: number;
   isReturnCart: boolean;
@@ -127,6 +180,7 @@ interface SaleTotalsSectionProps {
 export function SaleTotalsSection({
   itemDiscountTotal,
   invoiceDiscount,
+  couponDiscount = 0,
   taxTotal,
   grandTotal,
   isReturnCart,
@@ -140,6 +194,7 @@ export function SaleTotalsSection({
     <section className="shrink-0 px-3 py-2 bg-gray-50 dark:bg-gray-900/40 border-t border-gray-200 dark:border-gray-700">
       {itemDiscountTotal > 0 && <SummaryLine label="Item discounts" value={`− ${fmt(itemDiscountTotal)}`} tone="positive" />}
       {invoiceDiscount > 0 && <SummaryLine label="Invoice discount" value={`− ${fmt(invoiceDiscount)}`} tone="positive" />}
+      {couponDiscount > 0 && <SummaryLine label="Coupon" value={`− ${fmt(couponDiscount)}`} tone="positive" />}
       {taxTotal > 0 && <SummaryLine label="Tax" value={`+ ${fmt(taxTotal)}`} />}
 
       <div className="flex items-end justify-between gap-2 pt-1">

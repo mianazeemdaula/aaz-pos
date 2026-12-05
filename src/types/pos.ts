@@ -103,6 +103,7 @@ export interface ProductVariant {
 export interface Product {
     id: number;
     name: string;
+    nameUrdu?: string | null;
     description?: string | null;
     categoryId: number;
     brandId?: number | null;
@@ -136,6 +137,8 @@ export interface SaleItem {
     discount: number;
     totalPrice?: number;
     avgCostPrice?: number;
+    /** Free item a coupon gave */
+    couponGift?: boolean;
 }
 
 export interface SalePayment {
@@ -158,6 +161,9 @@ export interface Sale {
     paidAmount: number;
     changeAmount: number;
     discount: number;
+    /** Coupon part of `discount` */
+    couponDiscount?: number;
+    coupon?: { id: number; code: string } | null;
     taxAmount: number;
     taxInvoiceId?: string | null;
     invoiceNumber?: string | null;
@@ -318,6 +324,37 @@ export interface PackageItem {
     quantity: number;
     variant?: ProductVariant;
 }
+
+export interface Coupon {
+    id: number;
+    code: string;
+    description?: string | null;
+    discountType: 'PERCENTAGE' | 'FIXED_AMOUNT';
+    discountValue: number;
+    /** Cap for a percentage coupon */
+    maxDiscount?: number | null;
+    minPurchaseAmount?: number | null;
+    startDate: string;
+    endDate: string;
+    usageLimit?: number | null;
+    perCustomerLimit?: number | null;
+    customerId?: number | null;
+    active: boolean;
+    customer?: { id: number; name: string; phone?: string | null } | null;
+    /** Item given free from stock when the coupon applies */
+    giftVariantId?: number | null;
+    giftQty?: number;
+    giftVariant?: { id: number; name: string; product: { name: string } } | null;
+    /** Sales that used it */
+    _count?: { sales: number };
+}
+
+/** A coupon the till may apply, as GET /coupons/available returns it. */
+export type CouponCheck = Pick<
+    Coupon,
+    'id' | 'code' | 'description' | 'discountType' | 'discountValue' | 'maxDiscount' | 'minPurchaseAmount' | 'customerId' | 'perCustomerLimit'
+    | 'giftVariantId' | 'giftQty'
+> & { giftName?: string | null; giftValue?: number };
 
 export interface Promotion {
     id: number;
@@ -528,3 +565,18 @@ export type { User as AuthUser };
 export type Size = 'sm' | 'md' | 'lg' | 'xl';
 export type Variant = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'ghost';
 export type BadgeVariant = 'success' | 'danger' | 'warning' | 'info' | 'default';
+
+/** Owner's capital: cash put into (INVESTMENT) or taken out of (WITHDRAWAL) a cash/bank account. */
+export type CapitalType = 'INVESTMENT' | 'WITHDRAWAL';
+
+export interface CapitalEntry {
+    id: number;
+    accountId: number;
+    type: CapitalType;
+    /** Always positive; the direction is `type`. */
+    amount: number;
+    note?: string | null;
+    date: string;
+    createdAt?: string;
+    account?: { id: number; name: string; code: string };
+}

@@ -5,7 +5,7 @@ import {
     UserCheck, Receipt, TrendingDown, Wallet, BarChart3, Settings as SettingsIcon,
     ChevronDown, LogOut, User, Tag, Bookmark, RefreshCw, Gift, Pause,
     Sliders, CalendarCheck, Printer, KeyRound, Menu, X, Sun, Moon, Monitor,
-    Building2, ShieldCheck, Database,
+    Building2, ShieldCheck, Database, Sparkles, FileText, Ticket,
 } from 'lucide-react';
 
 import { useAuth, useGlobalSettings, useTheme } from '../../contexts';
@@ -31,6 +31,7 @@ export type NavEntry =
  */
 export const NAV: NavEntry[] = [
     { kind: 'link', label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard', perm: 'dashboard' },
+    { kind: 'link', label: 'Assistant', icon: Sparkles, path: '/assistant', perm: 'dashboard' },
     {
         kind: 'menu', label: 'Sell', icon: ShoppingCart, items: [
             { label: 'New Sale', icon: ShoppingCart, path: '/sale', perm: 'sales' },
@@ -69,6 +70,7 @@ export const NAV: NavEntry[] = [
             { label: 'Employees', icon: UserCheck, path: '/employees', perm: 'employees' },
             { label: 'Salary Slips', icon: Receipt, path: '/salary-slips', perm: 'salary-slips' },
             { label: 'Promotions', icon: Gift, path: '/promotions', perm: 'promotions' },
+            { label: 'Coupons', icon: Ticket, path: '/coupons', perm: 'promotions' },
         ],
     },
     {
@@ -88,6 +90,7 @@ export const NAV: NavEntry[] = [
     {
         kind: 'menu', label: 'Setup', icon: SettingsIcon, items: [
             { label: 'Business Profile', icon: Building2, path: '/settings/company', perm: 'settings' },
+            { label: 'Print Settings', icon: FileText, path: '/settings/printing', perm: 'settings' },
             { label: 'Thermal Printer', icon: Printer, path: '/settings/thermal' },
             { label: 'FBR Fiscal Gateway', icon: ShieldCheck, path: '/settings/fbr' },
             { label: 'Sales & Inventory Rules', icon: ShoppingCart, path: '/settings/sales', perm: 'settings' },

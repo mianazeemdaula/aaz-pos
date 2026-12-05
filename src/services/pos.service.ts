@@ -4,10 +4,11 @@
 import { apiClient } from './api';
 import { API_ENDPOINTS } from '../config/api';
 import type {
+  CapitalEntry, CapitalType,
   PaginatedResponse, Account, Customer, Supplier, Category, Brand,
   Product, ProductVariant, Sale, Purchase,
   Employee, EmployeeAdvance, SalarySlip, Expense, RecurringExpense,
-  Package, Promotion, AdvanceBooking, StockMovement, HeldSale, HeldPurchase,
+  Package, Promotion, Coupon, CouponCheck, AdvanceBooking, StockMovement, HeldSale, HeldPurchase,
   DashboardStats, User, CustomerLedgerEntry, SupplierLedgerEntry,
   CustomerPayment, SupplierPayment, TaxSchedule,
 } from '../types/pos';
@@ -22,6 +23,13 @@ export const accountService = {
   transfer: (data: { fromAccountId: number; toAccountId: number; amount: number; note?: string }) =>
     apiClient.post(API_ENDPOINTS.accounts.transfer, data),
   listTransfers: (params?: object) => apiClient.get<PaginatedResponse<any>>(API_ENDPOINTS.accounts.transfers, { params }),
+  /** Owner's capital: cash put into (INVESTMENT) or taken out of (WITHDRAWAL) a cash/bank account. */
+  listCapital: (params?: object) =>
+    apiClient.get<PaginatedResponse<CapitalEntry> & { totals?: { invested: number; withdrawn: number; net: number } }>(
+      API_ENDPOINTS.accounts.capital, { params }),
+  addCapital: (data: { accountId: number; type: CapitalType; amount: number; date?: string; note?: string }) =>
+    apiClient.post<CapitalEntry>(API_ENDPOINTS.accounts.capital, data),
+  deleteCapital: (id: number) => apiClient.delete(API_ENDPOINTS.accounts.capitalDelete(id)),
 };
 
 // ---- Customers ----
@@ -212,10 +220,20 @@ export const advanceBookingService = {
   delete: (id: number) => apiClient.delete(API_ENDPOINTS.advanceBookings.delete(id)),
 };
 
+// ---- Coupons ----
+export const couponService = {
+  list: (params?: object) => apiClient.get<PaginatedResponse<Coupon>>(API_ENDPOINTS.coupons.list, { params }),
+  available: (customerId?: number) =>
+    apiClient.get<CouponCheck[]>(API_ENDPOINTS.coupons.available, { params: { customerId } }),
+  create: (data: object) => apiClient.post<Coupon>(API_ENDPOINTS.coupons.create, data),
+  update: (id: number, data: object) => apiClient.put<Coupon>(API_ENDPOINTS.coupons.update(id), data),
+  delete: (id: number) => apiClient.delete(API_ENDPOINTS.coupons.delete(id)),
+};
+
 // ---- Promotions ----
 export const promotionService = {
   list: (params?: object) => apiClient.get<PaginatedResponse<Promotion>>(API_ENDPOINTS.promotions.list, { params }),
-  getActive: () => apiClient.get<Promotion[]>(API_ENDPOINTS.promotions.active),
+  getActive: (params?: { customerId?: number }) => apiClient.get<Promotion[]>(API_ENDPOINTS.promotions.active, { params }),
   get: (id: number) => apiClient.get<Promotion>(API_ENDPOINTS.promotions.detail(id)),
   create: (data: object) => apiClient.post<Promotion>(API_ENDPOINTS.promotions.create, data),
   update: (id: number, data: object) => apiClient.put<Promotion>(API_ENDPOINTS.promotions.update(id), data),

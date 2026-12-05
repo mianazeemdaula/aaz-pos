@@ -7,6 +7,7 @@ import { productService, categoryService, dataService } from '../services/pos.se
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Toast, type ToastMessage } from '../components/ui/Toast';
 import type { Product, Category } from '../types/pos';
+import { parseError } from '../components/sale/types';
 import { buildCategoryTree, renderCategorySelectOptions } from '../utils/categories';
 
 const fmt = (n: number | null | undefined) =>
@@ -206,7 +207,7 @@ export function Products() {
   const q = get('q');
   const filterCatId = get('cat');
   const [loading, setLoading] = useState(false);
-  const [confirm, setConfirm] = useState<{ id: number } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: number; name: string } | null>(null);
   const [catRoots, setCatRoots] = useState<Category[]>([]);
   const [importing, setImporting] = useState(false);
   const [importResult, setImportResult] = useState<{ imported: { categories: number; brands: number; products: number; variants: number }; skipped: { categories: number; brands: number; products: number; variants: number }; errors: string[] } | null>(null);
@@ -254,9 +255,11 @@ export function Products() {
     try {
       await productService.delete(confirm.id);
       load();
-      showToast('success', 'Product deleted successfully');
+      showToast('success', `Product "${confirm.name}" deleted`);
     }
-    catch (e: unknown) { showToast('error', e instanceof Error ? e.message : 'Error deleting product'); }
+    // A product used in sales, purchases, packages, promotions, bookings or a
+    // held cart is refused by the API, which says where it is used.
+    catch (e: unknown) { showToast('error', parseError(e, 'Error deleting product')); }
     finally { setConfirm(null); }
   };
 
@@ -351,55 +354,55 @@ export function Products() {
             : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-xs text-gray-500">
-                    <th className="px-4 py-2">Product</th>
-                    <th className="px-4 py-2">Category</th>
-                    <th className="px-4 py-2">Brand</th>
-                    <th className="px-4 py-2">Variants (Factor × Price)</th>
-                    <th className="px-4 py-2 text-right">Cost</th>
-                    <th className="px-4 py-2 text-right">Stock</th>
-                    <th className="px-4 py-2">Actions</th>
+                  <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-xs text-gray-500 whitespace-nowrap">
+                    <th className="px-3 py-2">Product</th>
+                    <th className="px-3 py-2 text-right">Urdu Name</th>
+                    <th className="px-3 py-2">Barcode</th>
+                    <th className="px-3 py-2">Category</th>
+                    <th className="px-3 py-2">Brand</th>
+                    <th className="px-3 py-2 text-center" title="Number of variants; prices are the default variant's">Variants</th>
+                    <th className="px-3 py-2 text-right">Price</th>
+                    <th className="px-3 py-2 text-right">Retail</th>
+                    <th className="px-3 py-2 text-right">Wholesale</th>
+                    <th className="px-3 py-2 text-right">Cost</th>
+                    <th className="px-3 py-2 text-right">Stock</th>
+                    <th className="px-3 py-2">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map(item => {
+                    // One line per product: the price columns show the default variant.
                     const defVariant = item.variants?.find(v => v.isDefault) ?? item.variants?.[0];
+                    const variantCount = item.variants?.length ?? 0;
                     return (
-                      <tr key={item.id} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 align-top">
-                        <td className="px-4 py-2.5">
-                          <p className="font-medium text-gray-900 dark:text-gray-100">{item.name}</p>
-                          {defVariant?.barcode && <p className="text-xs text-gray-400">{defVariant.barcode}</p>}
+                      <tr key={item.id} className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50 whitespace-nowrap">
+                        <td className="px-3 py-2 font-medium text-gray-900 dark:text-gray-100 max-w-64 truncate" title={item.name}>{item.name}</td>
+                        <td className="px-3 py-2 text-right text-gray-700 dark:text-gray-300 max-w-48 truncate" dir="rtl" lang="ur" title={item.nameUrdu ?? undefined}>
+                          {item.nameUrdu || <span className="text-gray-400">—</span>}
                         </td>
-                        <td className="px-4 py-2.5 text-gray-500">{item.category?.name ?? '—'}</td>
-                        <td className="px-4 py-2.5 text-gray-500">{item.brand?.name ?? '—'}</td>
-                        <td className="px-4 py-2.5">
-                          {(item.variants ?? []).length > 0 ? (
-                            <div className="space-y-0.5">
-                              {item.variants!.map(v => (
-                                <div key={v.id} className="flex items-center gap-1.5 text-xs">
-                                  <span className="text-gray-600 dark:text-gray-400 min-w-15">{v.name}</span>
-                                  <span className="text-gray-400">×{v.factor}</span>
-                                  <span className="text-gray-900 dark:text-gray-100 font-medium">{fmt(v.price)}</span>
-                                  {v.retail != null && v.retail !== v.price && <span className="text-gray-400">R:{fmt(v.retail)}</span>}
-                                  {v.wholesale != null && v.wholesale !== v.price && <span className="text-gray-400">W:{fmt(v.wholesale)}</span>}
-                                </div>
-                              ))}
-                            </div>
-                          ) : '—'}
+                        <td className="px-3 py-2 text-xs font-mono text-gray-500">{defVariant?.barcode ?? '—'}</td>
+                        <td className="px-3 py-2 text-gray-500">{item.category?.name ?? '—'}</td>
+                        <td className="px-3 py-2 text-gray-500">{item.brand?.name ?? '—'}</td>
+                        <td className="px-3 py-2 text-center text-gray-500 tabular-nums"
+                          title={(item.variants ?? []).map(v => `${v.name} ×${v.factor}: ${fmt(v.price)}`).join('\n') || undefined}>
+                          {variantCount || '—'}
                         </td>
-                        <td className="px-4 py-2.5 text-right text-gray-500">{fmt(item.avgCostPrice)}</td>
-                        <td className="px-4 py-2.5 text-right">
+                        <td className="px-3 py-2 text-right font-medium text-gray-900 dark:text-gray-100 tabular-nums">{defVariant ? fmt(defVariant.price) : '—'}</td>
+                        <td className="px-3 py-2 text-right text-gray-500 tabular-nums">{defVariant?.retail != null ? fmt(defVariant.retail) : '—'}</td>
+                        <td className="px-3 py-2 text-right text-gray-500 tabular-nums">{defVariant?.wholesale != null ? fmt(defVariant.wholesale) : '—'}</td>
+                        <td className="px-3 py-2 text-right text-gray-500 tabular-nums">{fmt(item.avgCostPrice)}</td>
+                        <td className="px-3 py-2 text-right">
                           <span className={`text-xs font-medium px-1.5 py-0.5 rounded ${(item.totalStock ?? 0) <= (item.reorderLevel ?? 0) ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'}`}>
                             {item?.totalStock ?? 0}
                           </span>
                         </td>
-                        <td className="px-4 py-2.5">
+                        <td className="px-3 py-2">
                           <div className="flex gap-1.5">
                             <button onClick={() => setViewProduct(item)} title="View details" className="p-1.5 rounded-md text-gray-500 hover:text-primary-600 hover:bg-primary-50 dark:text-gray-400 dark:hover:text-primary-400 dark:hover:bg-primary-500/10 transition-colors"><Eye size={14} /></button>
                             <button onClick={() => setHistoryProduct(item)} title="Transaction history" className="text-gray-400 hover:text-amber-600"><History size={14} /></button>
                             <button onClick={() => navigate(`/products/${item.id}/variants`)} title="Add/Edit variants" className="p-1.5 rounded-md text-gray-500 hover:text-green-600 hover:bg-green-50 dark:text-gray-400 dark:hover:text-green-400 dark:hover:bg-green-500/10 transition-colors"><Boxes size={14} /></button>
                             <button onClick={() => navigate(`/products/${item.id}/edit`)} className="p-1.5 rounded-md text-gray-500 hover:text-primary-600 hover:bg-primary-50 dark:text-gray-400 dark:hover:text-primary-400 dark:hover:bg-primary-500/10 transition-colors"><Pencil size={14} /></button>
-                            <button onClick={() => setConfirm({ id: item.id })} className="p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-500/10 transition-colors"><Trash2 size={14} /></button>
+                            <button onClick={() => setConfirm({ id: item.id, name: item.name })} title="Delete" aria-label={`Delete ${item.name}`} className="p-1.5 rounded-md text-gray-500 hover:text-red-600 hover:bg-red-50 dark:text-gray-400 dark:hover:text-red-400 dark:hover:bg-red-500/10 transition-colors"><Trash2 size={14} /></button>
                           </div>
                         </td>
                       </tr>
@@ -414,7 +417,7 @@ export function Products() {
       </div>
 
       <ConfirmDialog open={!!confirm} title="Delete Product"
-        message="This will permanently delete the product and all its variants." variant="danger"
+        message={`Permanently delete "${confirm?.name ?? ''}" and its variants? This only works if it has never been sold, purchased, or added to a package, promotion, booking or held cart. Otherwise, mark it inactive.`} variant="danger"
         confirmLabel="Delete" onConfirm={del} onCancel={() => setConfirm(null)} />
 
       {viewProduct && <ProductDetailModal product={viewProduct} onClose={() => setViewProduct(null)} />}

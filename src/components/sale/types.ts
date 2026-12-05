@@ -3,7 +3,7 @@ import { round2 } from '../../utils/calculations';
 
 export { round2 };
 
-export type PriceType = 'MRP' | 'Retail' | 'Wholesale';
+export type PriceType = 'MRP' | 'Retail' | 'Wholesale' | 'Cost';
 export type DiscountType = 'PERCENTAGE' | 'FIXED';
 
 export interface CartItem {
@@ -14,6 +14,15 @@ export interface CartItem {
   price: number;
   discount: number;
   discountType: DiscountType;
+  /**
+   * The Discount field follows the running promotions until the cashier edits
+   * it (default true). See utils/promotions.ts.
+   */
+  discountAuto?: boolean;
+  /** Per-unit amount a running promotion covers — exempt from the cashier's limit. */
+  promoAllowance?: number;
+  /** Name of the promotion currently discounting this line, for the cart badge. */
+  promoName?: string | null;
   taxRate: number;
   taxMethod: 'EXCLUSIVE' | 'INCLUSIVE';
   hsCode: string;
@@ -29,7 +38,17 @@ export interface CartItemProfitDetail {
   margin: number;
 }
 
-export function getVariantPrice(variant: ProductVariant, pt: PriceType): number {
+/**
+ * Average cost of one unit of this variant, rounded UP to a whole rupee so a
+ * "sell at cost" line never lands below cost (which the cost check would reject).
+ */
+export function roundedCostPrice(variant: ProductVariant, product?: Product): number {
+  const avg = variant.product?.avgCostPrice ?? product?.avgCostPrice ?? 0;
+  return Math.ceil(round2(avg * (variant.factor || 1)));
+}
+
+export function getVariantPrice(variant: ProductVariant, pt: PriceType, product?: Product): number {
+  if (pt === 'Cost') return roundedCostPrice(variant, product);
   if (pt === 'Retail' && variant.retail != null) return round2(variant.retail);
   if (pt === 'Wholesale' && variant.wholesale != null) return round2(variant.wholesale);
   return round2(variant.price);

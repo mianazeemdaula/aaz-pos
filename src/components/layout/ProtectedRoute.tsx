@@ -42,6 +42,7 @@ const ROUTE_PERMISSION_MAP: Record<string, PermissionModule> = {
   '/expenses':          'expenses',
   '/accounts':          'accounts',
   '/promotions':        'promotions',
+  '/coupons':           'promotions',
 
   // Admin
   '/reports':           'reports',

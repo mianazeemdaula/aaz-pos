@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Building2, Printer, ShieldCheck, ShoppingCart, Database, Users, KeyRound
+  Building2, FileText, Printer, ShieldCheck, ShoppingCart, Database, Users, KeyRound
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 const TABS = [
   { path: '/settings/company', label: 'Business Profile', icon: Building2 },
+  { path: '/settings/printing', label: 'Print Settings', icon: FileText },
   { path: '/settings/thermal', label: 'Thermal Printer', icon: Printer },
   { path: '/settings/fbr', label: 'FBR Fiscal Gateway', icon: ShieldCheck },
   { path: '/settings/sales', label: 'Sales & Inventory Rules', icon: ShoppingCart },

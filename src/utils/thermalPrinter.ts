@@ -67,6 +67,19 @@ export interface ThermalInvoiceData {
     fbr_logo_base64?: string;
     notes?: string;
     notes_urdu?: string;
+    /** "ur" prints an Urdu, right-to-left invoice */
+    lang?: 'en' | 'ur';
+    /** Coupon redeemed on the bill (its amount is not part of discount_amount) */
+    coupon_code?: string;
+    coupon_discount?: number;
+  /** Lucky-draw prize of a no-discount coupon */
+  coupon_prize?: string;
+  /** Shop QR codes (payment, social media) printed at the foot of the invoice */
+  extra_qrs?: { label: string; data: string }[];
+    /** Lucky-draw slip for the box: banner, entry number, full customer details */
+    lucky_draw?: boolean;
+    lucky_draw_entry?: string;
+    customer_address?: string;
     logo_base64?: string;
     is_duplicate?: boolean;
 }
@@ -150,9 +163,13 @@ export async function listPrinters(): Promise<PrinterInfo[]> {
 }
 
 /**
- * Maps frontend config to Rust ThermalPrinterConfig
+ * Maps frontend config to Rust ThermalPrinterConfig.
+ *
+ * Print jobs never open the drawer: otherwise every reprint, expense slip,
+ * salary slip and test slip would pop it. The drawer is opened explicitly by
+ * {@link openCashDrawer} when a sale that moves money is saved.
  */
-function toRustConfig(cfg: ThermalPrinterConfig) {
+export function toRustConfig(cfg: ThermalPrinterConfig) {
     return {
         connection_type: cfg.connectionType,
         printer_name: cfg.printerName || null,
@@ -161,11 +178,50 @@ function toRustConfig(cfg: ThermalPrinterConfig) {
         paper_size: cfg.paperSize || 'Mm80',
         cut_paper: cfg.cutPaper ?? true,
         beep: cfg.beep ?? false,
-        open_cash_drawer: cfg.openCashDrawer ?? false,
+        open_cash_drawer: false,
         feed_lines: cfg.feedLines ?? 3,
         emulation: cfg.emulation || 'auto',
         logo_scale: logoSize(cfg),
     };
+}
+
+/** True when a printer target is configured at all (name for USB/shared, IP for LAN). */
+export function hasPrinterTarget(cfg: ThermalPrinterConfig): boolean {
+    return cfg.connectionType === 'IP' ? !!cfg.ipAddress?.trim() : !!cfg.printerName?.trim();
+}
+
+/**
+ * Should saving this sale open the drawer? Only when the setting is on and
+ * money actually changed hands — a cash/card tender, or a refund paid out.
+ * A pure credit (udhaar) sale with nothing paid leaves it shut.
+ */
+export function shouldOpenDrawerForSale(
+    cfg: ThermalPrinterConfig,
+    payments: ReadonlyArray<{ amount: number }>,
+): boolean {
+    if (!cfg.openCashDrawer) return false;
+    return payments.some(p => Number.isFinite(p.amount) && p.amount !== 0);
+}
+
+/**
+ * Kick the cash drawer through the receipt printer's own connection
+ * (USB / shared Windows printer / LAN), without printing anything.
+ * Throws with a readable message on failure.
+ */
+export async function openCashDrawer(config?: ThermalPrinterConfig): Promise<string> {
+    const cfg = config ?? loadThermalConfig();
+    if (!hasPrinterTarget(cfg)) {
+        throw new Error('No receipt printer configured — set it in Settings › Thermal Printer.');
+    }
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) {
+        throw new Error('Cash drawer is only available in the desktop app.');
+    }
+    const { invoke } = await import('@tauri-apps/api/core');
+    try {
+        return await invoke<string>('open_thermal_cash_drawer', { config: toRustConfig(cfg) });
+    } catch (err) {
+        throw new Error(`Could not open cash drawer: ${err}`);
+    }
 }
 
 /**

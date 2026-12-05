@@ -61,6 +61,30 @@ impl EscPosEncoder {
         }
     }
 
+    /// Bytes that fire the cash drawer solenoid, without printing anything.
+    ///
+    /// ESC/POS: `ESC p m t1 t2` — pulse on for t1×2 ms, off for t2×2 ms.
+    /// Drawers are wired to either connector pin 2 (m=0) or pin 5 (m=1), and
+    /// which one varies by cable, so both are pulsed; an unused pin is harmless.
+    /// Star Line Mode: BEL (0x07) fires drawer 1.
+    pub fn drawer_kick_bytes(config: &ThermalPrinterConfig) -> Vec<u8> {
+        if Self::is_star_printer(config) {
+            vec![0x07]
+        } else {
+            vec![
+                0x1B, 0x70, 0x00, 0x19, 0xFA, // ESC p 0 — pin 2, 50 ms on / 500 ms off
+                0x1B, 0x70, 0x01, 0x19, 0xFA, // ESC p 1 — pin 5
+            ]
+        }
+    }
+
+    /// A complete standalone job: initialise the printer, then kick the drawer.
+    pub fn drawer_kick_job(config: &ThermalPrinterConfig) -> Vec<u8> {
+        let mut job = vec![0x1B, 0x40]; // ESC @
+        job.extend(Self::drawer_kick_bytes(config));
+        job
+    }
+
     /// Convert an anti-aliased RGBA Pixmap into a byte stream (ESC/POS or Star Line Mode).
     pub fn encode_pixmap(pixmap: &Pixmap, config: &ThermalPrinterConfig) -> Vec<u8> {
         let (_width, height, bytes_per_row, mono_bits) = Self::pixmap_to_mono_bits(pixmap);
@@ -86,7 +110,7 @@ impl EscPosEncoder {
 
         // 2. Open Cash Drawer if requested (kick before print for immediate drawer release)
         if config.open_cash_drawer.unwrap_or(false) {
-            escpos.extend_from_slice(&[0x1B, 0x70, 0x00, 0x19, 0xFA]);
+            escpos.extend(Self::drawer_kick_bytes(config));
         }
 
         // 3. Center alignment for raster image
@@ -147,7 +171,7 @@ impl EscPosEncoder {
 
         // 2. Open Cash Drawer if requested (BEL pulse in Star Line Mode)
         if config.open_cash_drawer.unwrap_or(false) {
-            star.push(0x07);
+            star.extend(Self::drawer_kick_bytes(config));
         }
 
         // 3. Initialize and enter Raster Mode: ESC * r R, ESC * r A
@@ -351,5 +375,82 @@ mod tests {
         // Ends with GS V 66 0 (1D 56 42 00)
         let len = encoded.len();
         assert_eq!(&encoded[len - 4..len], &[0x1D, 0x56, 0x42, 0x00]);
+        // Drawer disabled → no ESC p anywhere
+        assert!(!encoded.windows(2).any(|w| w == [0x1B, 0x70]));
+    }
+
+    fn drawer_config(name: &str, emulation: Option<&str>, conn: &str) -> ThermalPrinterConfig {
+        ThermalPrinterConfig {
+            connection_type: conn.to_string(),
+            printer_name: Some(name.to_string()),
+            ip_address: None,
+            tcp_port: None,
+            paper_size: Some("Mm80".to_string()),
+            cut_paper: Some(true),
+            beep: Some(false),
+            open_cash_drawer: Some(false),
+            feed_lines: Some(3),
+            emulation: emulation.map(|s| s.to_string()),
+            logo_scale: None,
+        }
+    }
+
+    #[test]
+    fn drawer_kick_escpos_pulses_both_pins() {
+        let cfg = drawer_config("BC-85AC", Some("escpos"), "USB");
+        assert_eq!(
+            EscPosEncoder::drawer_kick_bytes(&cfg),
+            vec![0x1B, 0x70, 0x00, 0x19, 0xFA, 0x1B, 0x70, 0x01, 0x19, 0xFA]
+        );
+    }
+
+    #[test]
+    fn drawer_kick_star_uses_bel() {
+        assert_eq!(EscPosEncoder::drawer_kick_bytes(&drawer_config("Star TSP143", None, "USB")), vec![0x07]);
+        assert_eq!(EscPosEncoder::drawer_kick_bytes(&drawer_config("Anything", Some("star"), "USB")), vec![0x07]);
+    }
+
+    #[test]
+    fn drawer_kick_job_initialises_then_kicks_and_prints_nothing() {
+        let job = EscPosEncoder::drawer_kick_job(&drawer_config("POS-80", Some("escpos"), "USB"));
+        assert_eq!(&job[0..2], &[0x1B, 0x40]);
+        assert_eq!(&job[2..], &EscPosEncoder::drawer_kick_bytes(&drawer_config("POS-80", Some("escpos"), "USB"))[..]);
+        // no raster, no cut, no line feeds
+        assert!(!job.windows(2).any(|w| w == [0x1D, 0x76] || w == [0x1D, 0x56]));
+        assert!(!job.contains(&0x0A));
+    }
+
+    #[test]
+    fn escpos_print_with_drawer_enabled_kicks_before_image() {
+        let mut cfg = drawer_config("BC-85AC", Some("escpos"), "USB");
+        cfg.open_cash_drawer = Some(true);
+        let encoded = EscPosEncoder::encode_pixmap(&make_test_pixmap(), &cfg);
+        assert_eq!(&encoded[0..2], &[0x1B, 0x40]);
+        assert_eq!(&encoded[2..12], &EscPosEncoder::drawer_kick_bytes(&cfg)[..]);
+    }
+
+    /// End-to-end over the real transport: a fake LAN printer on localhost
+    /// must receive exactly the drawer-kick job.
+    #[test]
+    fn drawer_kick_reaches_network_printer() {
+        use std::io::Read;
+        use std::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let server = std::thread::spawn(move || {
+            let (mut sock, _) = listener.accept().unwrap();
+            let mut buf = Vec::new();
+            sock.read_to_end(&mut buf).unwrap();
+            buf
+        });
+
+        let mut cfg = drawer_config("LAN printer", Some("escpos"), "IP");
+        cfg.ip_address = Some("127.0.0.1".to_string());
+        cfg.tcp_port = Some(port);
+        crate::thermal::open_cash_drawer(&cfg).expect("kick should send");
+
+        let received = server.join().unwrap();
+        assert_eq!(received, EscPosEncoder::drawer_kick_job(&cfg));
     }
 }

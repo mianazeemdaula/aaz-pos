@@ -463,6 +463,14 @@ pub fn preview_thermal_invoice(
     crate::thermal::render_preview_base64(invoice, config)
 }
 
+/// Kick the cash drawer through the thermal receipt printer's own connection.
+#[tauri::command]
+pub fn open_thermal_cash_drawer(
+    config: crate::thermal::models::ThermalPrinterConfig,
+) -> Result<String, String> {
+    crate::thermal::open_cash_drawer(&config)
+}
+
 #[tauri::command]
 pub fn print_thermal_test_slip(
     config: crate::thermal::models::ThermalPrinterConfig,

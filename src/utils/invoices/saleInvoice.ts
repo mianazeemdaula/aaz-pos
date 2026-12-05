@@ -15,10 +15,12 @@ import { apiClient } from '../../services/api';
 import { API_ENDPOINTS } from '../../config/api';
 import { formatInvoiceNumber } from './invoiceNumber';
 import { FBR_LOGO_BASE64 } from './fbrLogo';
+import { luckyDrawSlips } from '../coupons';
+import { parseInvoiceQrs } from './invoiceQr';
 
 export interface SaleInvoiceData {
     sale: Sale;
-    items: { name: string; qty: number; price: number; discount: number; total: number }[];
+    items: { name: string; nameUrdu?: string | null; qty: number; price: number; discount: number; total: number }[];
     customer?: Customer | null;
     subtotal: number;
     discountAmount: number;
@@ -31,6 +33,8 @@ export interface SaleInvoiceData {
     isDuplicate?: boolean;
     fbrInvoiceId?: string | null;
     fbrQrUrl?: string | null;
+    /** Coupon on this bill; `discountAmount` excludes it. `entries` = lucky-draw entries earned. */
+    coupon?: { code: string; discount: number; entries?: number; prize?: string } | null;
 }
 
 // Cache logo base64 in memory
@@ -80,6 +84,12 @@ async function resolveCustomerBalances(data: SaleInvoiceData): Promise<SaleInvoi
  * Builds the unified ThermalInvoiceData structure for the Rust engine
  */
 export async function buildSaleThermalInvoice(input: SaleInvoiceData): Promise<ThermalInvoiceData> {
+    return (await buildSaleInvoiceAndSettings(input)).invoice;
+}
+
+async function buildSaleInvoiceAndSettings(
+    input: SaleInvoiceData,
+): Promise<{ invoice: ThermalInvoiceData; company: Record<string, any> }> {
     const data = await resolveCustomerBalances(input);
     const config = loadThermalConfig();
 
@@ -90,6 +100,7 @@ export async function buildSaleThermalInvoice(input: SaleInvoiceData): Promise<T
         console.warn('[SaleInvoice] Failed to fetch company settings from DB', e);
     }
 
+    const urdu = dbCompany.invoiceLanguage === 'ur';
     const logoBase64 = await fetchLogoBase64();
     const fbrId = data.fbrInvoiceId || data.sale.taxInvoiceId;
     const dateStr = data.sale.createdAt
@@ -103,13 +114,15 @@ export async function buildSaleThermalInvoice(input: SaleInvoiceData): Promise<T
         })
         : new Date().toLocaleString('en-PK');
 
-    return {
+    const invoice: ThermalInvoiceData = {
         business_name: dbCompany.businessName || config.businessName || 'Aazify POS',
         business_address: dbCompany.address || config.businessAddress || undefined,
         business_phone: dbCompany.phone || config.businessPhone || undefined,
         business_ntn: dbCompany.ntn || config.businessNTN || undefined,
         business_strn: dbCompany.strn || undefined,
-        title: data.sale.totalAmount < 0 ? 'SALE RETURN' : 'SALE INVOICE',
+        title: data.sale.totalAmount < 0
+            ? (urdu ? 'واپسی بل' : 'SALE RETURN')
+            : (urdu ? 'بل برائے فروخت' : 'SALE INVOICE'),
         invoice_no: formatInvoiceNumber(data.sale),
         date_time: dateStr,
         cashier: data.cashier || (data.sale as any).cashierName || (data.sale as any).user?.name || undefined,
@@ -119,7 +132,8 @@ export async function buildSaleThermalInvoice(input: SaleInvoiceData): Promise<T
         customer_new_balance: data.customer?.newBalance,
         is_duplicate: !!data.isDuplicate,
         items: data.items.map(item => ({
-            name: item.name,
+            // Urdu invoice falls back to the English name when a product has no Urdu name
+            name: (urdu && item.nameUrdu?.trim()) || item.name,
             qty: item.qty,
             price: item.price,
             discount: item.discount,
@@ -140,7 +154,8 @@ export async function buildSaleThermalInvoice(input: SaleInvoiceData): Promise<T
             return undefined;
         })(),
         subtotal: data.subtotal,
-        discount_amount: data.discountAmount,
+        // The invoice keeps its own layout: the coupon is part of its Discount line; its details print on the slips after it.
+        discount_amount: data.discountAmount + (data.coupon?.discount ?? 0),
         tax_amount: data.taxAmount,
         grand_total: data.grandTotal,
         paid_amount: data.paidAmount,
@@ -148,18 +163,34 @@ export async function buildSaleThermalInvoice(input: SaleInvoiceData): Promise<T
         fbr_invoice_id: fbrId ? fbrId.toString() : undefined,
         qr_data: fbrId ? fbrId.toString() : (data.fbrQrUrl || undefined),
         fbr_logo_base64: fbrId ? FBR_LOGO_BASE64 : undefined,
-        notes: dbCompany.invoiceNote || undefined,
-        notes_urdu: dbCompany.invoiceNoteUrdu || undefined,
+        notes: urdu ? undefined : dbCompany.invoiceNote || undefined,
+        notes_urdu: urdu ? dbCompany.invoiceNoteUrdu || undefined : undefined,
+        lang: urdu ? 'ur' : 'en',
+        coupon_code: data.coupon?.code,
+        coupon_discount: data.coupon?.discount,
+        coupon_prize: data.coupon?.prize,
+        customer_address: data.customer?.address || undefined,
+        extra_qrs: parseInvoiceQrs(dbCompany.invoiceQrCodes),
         logo_base64: logoBase64,
     };
+    return { invoice, company: dbCompany };
 }
+
 
 /**
  * Print sale invoice via the Tauri / Rust 203 DPI Skia + HarfBuzz engine
  */
 export async function printSaleInvoice(input: SaleInvoiceData): Promise<boolean> {
-    const thermalInvoice = await buildSaleThermalInvoice(input);
-    return printThermalInvoice(thermalInvoice);
+    const { invoice, company } = await buildSaleInvoiceAndSettings(input);
+    const jobs = [invoice, ...luckyDrawSlips(invoice, input, company)];
+    const config = loadThermalConfig();
+    // Without a cut the slips come out as one strip, cut once at the end.
+    const cutBetween = company.luckyDrawCut !== false;
+    for (let i = 0; i < jobs.length; i++) {
+        const last = i === jobs.length - 1;
+        await printThermalInvoice(jobs[i], last || cutBetween ? config : { ...config, cutPaper: false, feedLines: 0 });
+    }
+    return true;
 }
 
 /**

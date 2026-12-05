@@ -19,6 +19,13 @@ pub fn print_invoice(invoice: ThermalInvoice, config: ThermalPrinterConfig) -> R
     ThermalTransport::send(&config, &escpos_bytes)
 }
 
+/// Open the cash drawer attached to the receipt printer, without printing.
+/// Uses the same connection (USB spooler / shared / LAN) as receipts.
+pub fn open_cash_drawer(config: &ThermalPrinterConfig) -> Result<String, String> {
+    let job = EscPosEncoder::drawer_kick_job(config);
+    ThermalTransport::send(config, &job)
+}
+
 /// Render preview as base64 encoded PNG
 pub fn render_preview_base64(invoice: ThermalInvoice, config: ThermalPrinterConfig) -> Result<String, String> {
     let renderer = ThermalRenderer::new()?;
@@ -76,6 +83,14 @@ pub fn print_test_slip(config: ThermalPrinterConfig) -> Result<String, String> {
         qr_data: Some("1234567890123456".to_string()),
         notes: Some("This is a test print slip. English and Urdu fonts are working.".to_string()),
         notes_urdu: Some("یہ ایک آزمائشی پرنٹ سلپ ہے۔ تمام نستعلیق اردو اور انگریزی فانٹ درست کام کر رہے ہیں۔".to_string()),
+        lang: None,
+        coupon_code: None,
+        coupon_discount: 0.0,
+        coupon_prize: None,
+        extra_qrs: vec![],
+        lucky_draw: false,
+        lucky_draw_entry: None,
+        customer_address: None,
         logo_base64: None,
         fbr_logo_base64: None,
         is_duplicate: false,

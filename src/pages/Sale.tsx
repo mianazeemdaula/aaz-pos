@@ -27,6 +27,12 @@ export function Sale() {
     setNote,
     invoiceDiscount,
     setInvoiceDiscount,
+    coupon,
+    couponDiscount,
+    couponShortBy,
+    couponsSkipped,
+    removeCoupon,
+    restoreCoupons,
     barcode,
     setBarcode,
     barcodeLoading,
@@ -60,6 +66,7 @@ export function Sale() {
     allowDiscountTypeSwitch,
     maxDiscountPercent,
     maxInvoiceDiscount,
+    billPromotion,
     allowCartProfitView,
     barcodeRef,
     customerInputRef,
@@ -133,7 +140,7 @@ export function Sale() {
       {showProfitModal && (
         <CartProfitModal
           cart={cart}
-          invoiceDiscount={invoiceDiscount}
+          invoiceDiscount={invoiceDiscount + couponDiscount}
           onClose={() => {
             setShowProfitModal(false);
             setTimeout(() => barcodeRef.current?.focus(), 30);
@@ -205,7 +212,7 @@ export function Sale() {
           cart={cart}
           subtotal={subtotal}
           itemDiscountTotal={itemDiscountTotal}
-          invoiceDiscount={invoiceDiscount}
+          invoiceDiscount={invoiceDiscount + couponDiscount}
           taxTotal={taxTotal}
           grandTotal={grandTotal}
           isReturnCart={isReturnCart}
@@ -230,6 +237,13 @@ export function Sale() {
             invoiceDiscount={invoiceDiscount}
             setInvoiceDiscount={setInvoiceDiscount}
             maxInvoiceDiscount={maxInvoiceDiscount}
+            billPromotion={billPromotion}
+            coupon={coupon}
+            couponDiscount={couponDiscount}
+            couponShortBy={couponShortBy}
+            couponsSkipped={couponsSkipped}
+            onRemoveCoupon={removeCoupon}
+            onRestoreCoupons={restoreCoupons}
             isReturnCart={isReturnCart}
             cartLength={cart.length}
             allowCartProfitView={allowCartProfitView}
@@ -240,6 +254,7 @@ export function Sale() {
         <SaleTotalsSection
           itemDiscountTotal={itemDiscountTotal}
           invoiceDiscount={invoiceDiscount}
+          couponDiscount={couponDiscount}
           taxTotal={taxTotal}
           grandTotal={grandTotal}
           isReturnCart={isReturnCart}

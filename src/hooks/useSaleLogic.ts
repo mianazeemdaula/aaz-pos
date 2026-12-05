@@ -1,12 +1,15 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { saleService, heldService, productService, accountService } from '../services/pos.service';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { saleService, heldService, productService, accountService, promotionService, couponService } from '../services/pos.service';
+import { bestCoupon, isLuckyDrawOnly, luckyDrawEntries } from '../utils/coupons';
+import { cartPromotionAllowances, syncPromotionDiscounts } from '../utils/promotions';
 import { useSaleSettings } from '../hooks/useSaleSettings';
 import { useGlobalSettings } from '../contexts/SettingsContext';
 import { useAuth } from '../contexts';
 import { fbrService } from '../services/fbr.service';
 import { FBRPaymentMode, FBRInvoiceType } from '../types/fbr';
 import { type SaleInvoiceData } from '../utils/invoices';
-import type { Product, ProductVariant, Customer, Account, HeldSale } from '../types/pos';
+import { loadThermalConfig, openCashDrawer, shouldOpenDrawerForSale } from '../utils/thermalPrinter';
+import type { Product, ProductVariant, Customer, Account, HeldSale, Promotion, CouponCheck } from '../types/pos';
 import type { CartItem, PriceType, DiscountType } from '../components/sale/types';
 import { getVariantPrice, computeLine, computeCartProfit, parseError, round2 } from '../components/sale/types';
 import {
@@ -23,7 +26,14 @@ export function useSaleLogic() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [note, setNote] = useState('');
-  const [invoiceDiscount, setInvoiceDiscount] = useState<number>(0);
+  const [invoiceDiscount, setInvoiceDiscountState] = useState<number>(0);
+  // The Invoice discount field follows a running bill promotion until the
+  // cashier types in it.
+  const [invoiceDiscountAuto, setInvoiceDiscountAuto] = useState(true);
+  const setInvoiceDiscount = useCallback((v: number) => {
+    setInvoiceDiscountAuto(false);
+    setInvoiceDiscountState(v);
+  }, []);
 
   const [barcode, setBarcode] = useState('');
   const [barcodeLoading, setBarcodeLoading] = useState(false);
@@ -61,7 +71,6 @@ export function useSaleLogic() {
   // permission, so the shortcut must not offer it either.
   const { hasPermission } = useGlobalSettings();
   const canCreateCustomer = hasPermission('customers', 'edit');
-  const cartProfitInfo = computeCartProfit(cart, invoiceDiscount);
 
   const barcodeRef = useRef<HTMLInputElement>(null);
   const customerInputRef = useRef<HTMLInputElement>(null);
@@ -83,10 +92,77 @@ export function useSaleLogic() {
       });
   }, []);
 
+  // Promotions running today, for this customer (REPEAT_CUSTOMERS offers are
+  // filtered server-side). Refreshed every few minutes so an offer that starts
+  // or ends mid-shift is picked up without reloading the till.
+  const [promotions, setPromotions] = useState<Promotion[]>([]);
+  const customerId = customer?.id;
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      promotionService
+        .getActive(customerId ? { customerId } : undefined)
+        .then(list => { if (!cancelled) setPromotions(Array.isArray(list) ? list : []); })
+        .catch(e => console.error('[load promotions]', e));
+    load();
+    const timer = setInterval(load, 5 * 60 * 1000);
+    return () => { cancelled = true; clearInterval(timer); };
+  }, [customerId]);
+
+  // Write running promotions into the Discount fields the cashier has not
+  // edited. syncPromotionDiscounts returns the same array when nothing
+  // changes, so this settles after one pass.
+  useEffect(() => {
+    setCart(prev => syncPromotionDiscounts(prev, promotions));
+  }, [cart, promotions]);
+
+  const billAllowanceInfo = useMemo(() => cartPromotionAllowances(cart, promotions).bill, [cart, promotions]);
+  const billAllowance = billAllowanceInfo?.amount ?? 0;
+  useEffect(() => {
+    if (invoiceDiscountAuto) setInvoiceDiscountState(billAllowance);
+  }, [billAllowance, invoiceDiscountAuto]);
+  // Shown beside the Invoice discount field while the offer is (part of) it.
+  const billPromotion =
+    billAllowanceInfo && invoiceDiscount > 0
+      ? { name: billAllowanceInfo.name, amount: Math.min(billAllowanceInfo.amount, invoiceDiscount) }
+      : null;
+
+  // Coupons apply by themselves: the till loads those running for this customer
+  // and takes the one worth most on the cart (bill minimum, percentage, cost floor).
+  // Its amount is posted inside the invoice discount; the sale re-checks it.
+  const [availableCoupons, setAvailableCoupons] = useState<CouponCheck[]>([]);
+  const [couponsVersion, setCouponsVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    couponService
+      .available(customer?.id)
+      .then(list => { if (!cancelled) setAvailableCoupons(list); })
+      .catch(() => { if (!cancelled) setAvailableCoupons([]); });
+    return () => { cancelled = true; };
+  }, [customer?.id, couponsVersion]);
+  // Coupons the cashier took off this bill; they apply again from the next sale.
+  const [skippedCouponIds, setSkippedCouponIds] = useState<number[]>([]);
+  const couponInfo = useMemo(
+    () =>
+      cart.length === 0 || hasAnyReturnLine(cart)
+        ? null
+        : bestCoupon(availableCoupons.filter(c => !skippedCouponIds.includes(c.id)), cart, billPromotion?.amount ?? 0),
+    [availableCoupons, skippedCouponIds, cart, billPromotion?.amount],
+  );
+  const removeCoupon = useCallback(() => {
+    if (couponInfo) setSkippedCouponIds(ids => [...ids, couponInfo.coupon.id]);
+  }, [couponInfo]);
+  const restoreCoupons = useCallback(() => setSkippedCouponIds([]), []);
+  const coupon = couponInfo?.coupon ?? null;
+  const couponDiscount = couponInfo?.amount ?? 0;
+  /** Everything taken off the bill: cashier's / promotion invoice discount plus the coupon. */
+  const totalInvoiceDiscount = round2(invoiceDiscount + couponDiscount);
+  const cartProfitInfo = computeCartProfit(cart, totalInvoiceDiscount);
+
   const subtotal = cart.reduce((a, i) => a + i.qty * i.price, 0);
   const itemDiscountTotal = cart.reduce((a, i) => a + computeLine(i).discAmt, 0);
   const taxTotal = cart.reduce((a, i) => a + computeLine(i).taxAmt, 0);
-  const grandTotal = cart.reduce((a, i) => a + computeLine(i).lineTotal, 0) - invoiceDiscount;
+  const grandTotal = cart.reduce((a, i) => a + computeLine(i).lineTotal, 0) - totalInvoiceDiscount;
   const isReturnCart = grandTotal < -0.01;
   // Any negative line at all — a cart can hold returns without netting negative.
   const hasReturnLines = hasAnyReturnLine(cart);
@@ -96,7 +172,7 @@ export function useSaleLogic() {
   const maxInvoiceDiscount =
     exemptFromLimits || maxDiscountPercent === null
       ? null
-      : round2((sellingGross(cart) * maxDiscountPercent) / 100);
+      : round2((sellingGross(cart) * maxDiscountPercent) / 100 + billAllowance);
 
   const paidTotal = Object.values(accountAmounts).reduce((a, v) => a + (parseFloat(v) || 0), 0);
   // On a refund cart the account amounts are money paid out, so "change" is
@@ -126,10 +202,11 @@ export function useSaleLogic() {
             variant: enrichedVariant,
             qty: returnMode ? -1 : 1,
             priceType,
-            price: getVariantPrice(variant, priceType),
+            price: getVariantPrice(variant, priceType, product),
             discount: 0,
             // New lines start with the type set in Settings → Sales & Inventory Rules.
             discountType: saleDefaultDiscountType as DiscountType,
+            discountAuto: true,
             taxRate: product.taxRate ?? 0,
             taxMethod: product.taxMethod ?? 'EXCLUSIVE',
             hsCode: product.hsCode ?? '',
@@ -193,6 +270,8 @@ export function useSaleLogic() {
             : Math.max(0, cleanVal);
           return { ...item, qty: newQty };
         }
+        // Typing a discount makes it the cashier's: promotions stop updating it.
+        if (field === 'discount') return { ...item, discount: val, discountAuto: false };
         return { ...item, [field]: val };
       })
     );
@@ -206,7 +285,7 @@ export function useSaleLogic() {
         const newVariant = item.product.variants?.find(v => v.id === variantId);
         if (!newVariant) return item;
         const enrichedVariant = { ...newVariant, product: item.product };
-        return { ...item, variant: enrichedVariant, price: getVariantPrice(newVariant, item.priceType) };
+        return { ...item, variant: enrichedVariant, price: getVariantPrice(newVariant, item.priceType, item.product) };
       })
     );
   };
@@ -215,7 +294,7 @@ export function useSaleLogic() {
     setCart(prev =>
       prev.map((item, i) => {
         if (i !== idx) return item;
-        return { ...item, priceType: pt, price: getVariantPrice(item.variant, pt) };
+        return { ...item, priceType: pt, price: getVariantPrice(item.variant, pt, item.product) };
       })
     );
   };
@@ -224,7 +303,7 @@ export function useSaleLogic() {
     setCart(prev =>
       prev.map((ci, i) =>
         i === idx
-          ? { ...ci, discountType: ci.discountType === 'PERCENTAGE' ? 'FIXED' : 'PERCENTAGE', discount: 0 }
+          ? { ...ci, discountType: ci.discountType === 'PERCENTAGE' ? 'FIXED' : 'PERCENTAGE', discount: 0, discountAuto: false }
           : ci
       )
     );
@@ -234,7 +313,11 @@ export function useSaleLogic() {
     setCart([]);
     setCustomer(null);
     setNote('');
-    setInvoiceDiscount(0);
+    setInvoiceDiscountState(0);
+    setInvoiceDiscountAuto(true);
+    // Uses were just counted against a limit: reload what is still available.
+    setCouponsVersion(v => v + 1);
+    setSkippedCouponIds([]);
     setAccountAmounts({});
     setOriginalInvoiceId('');
     setTimeout(() => barcodeRef.current?.focus(), 30);
@@ -255,6 +338,7 @@ export function useSaleLogic() {
             price: i.price,
             discount: i.discount,
             discountType: i.discountType,
+            discountAuto: i.discountAuto !== false,
             priceType: i.priceType,
             taxMethod: i.taxMethod,
             variantSnapshot: {
@@ -372,13 +456,16 @@ export function useSaleLogic() {
           price: item.price ?? 0,
           discount: item.discount ?? 0,
           discountType: (item.discountType as DiscountType) ?? 'PERCENTAGE',
+          // Held before promotions existed: a typed discount stays the cashier's.
+          discountAuto: typeof item.discountAuto === 'boolean' ? item.discountAuto : !(item.discount > 0),
           taxRate: product.taxRate ?? 0,
           taxMethod: product.taxMethod ?? 'EXCLUSIVE',
           hsCode: product.hsCode ?? '',
         };
       });
       setCart(newCart);
-      setInvoiceDiscount(data?.discount ?? 0);
+      setInvoiceDiscountState(data?.discount ?? 0);
+      setInvoiceDiscountAuto(!(data?.discount > 0));
       setNote(data?.note ?? '');
       if (data?.customerSnapshot) setCustomer(data.customerSnapshot as Customer);
       try {
@@ -404,7 +491,8 @@ export function useSaleLogic() {
 
     // Cost-price and discount policy. Returned lines (qty < 0) are exempt —
     // see components/sale/cart-rules.ts.
-    const cartError = validateCart(cart, invoiceDiscount, tillLimits);
+    // The coupon is the shop's discount, like a bill promotion: exempt from the cashier's limit.
+    const cartError = validateCart(cart, totalInvoiceDiscount, tillLimits, billAllowance + couponDiscount);
     if (cartError) return showToast('error', cartError);
 
     setSaving(true);
@@ -420,7 +508,8 @@ export function useSaleLogic() {
       const salePayload = {
         customerId: customer?.id,
         note,
-        discount: invoiceDiscount,
+        discount: totalInvoiceDiscount,
+        couponCode: coupon && couponInfo?.applies ? coupon.code : undefined,
         parentSaleId: resolveParentSaleId(cart, originalInvoiceId),
         items: cart.map(i => ({
           variantId: i.variant.id,
@@ -443,6 +532,15 @@ export function useSaleLogic() {
       const snapshotPaidTotal = paidTotal;
       const snapshotChange = change;
       const snapshotInvoiceDiscount = invoiceDiscount;
+      const snapshotCoupon =
+        coupon && couponInfo?.applies
+          ? {
+              code: coupon.code,
+              discount: couponDiscount,
+              prize: isLuckyDrawOnly(coupon) ? coupon.description ?? undefined : undefined,
+              entries: luckyDrawEntries(couponInfo?.billNet ?? 0, coupon.minPurchaseAmount),
+            }
+          : null;
 
       const sale = await saleService.create(salePayload);
 
@@ -462,11 +560,17 @@ export function useSaleLogic() {
         cashier: user?.name || (sale as any).cashierName || (sale as any).user?.name,
         items: cartSnapshot.map(i => ({
           name: i.variant.product?.name ?? i.variant.name,
+          nameUrdu: i.variant.product?.nameUrdu,
           qty: i.qty,
           price: i.price,
           discount: computeLine(i).discAmt,
           total: computeLine(i).lineTotal,
-        })),
+        })).concat(
+          // The free item a gift coupon added on the server.
+          snapshotCoupon && coupon?.giftVariantId
+            ? [{ name: `GIFT - ${coupon.giftName ?? 'item'}`, nameUrdu: `تحفہ - ${coupon.giftName ?? ''}`, qty: coupon.giftQty ?? 1, price: 0, discount: 0, total: 0 }]
+            : [],
+        ),
         customer: snapshotCustomer ?? null,
         subtotal: snapshotSubtotal,
         discountAmount: snapshotItemDiscountTotal + snapshotInvoiceDiscount,
@@ -475,11 +579,22 @@ export function useSaleLogic() {
         paidAmount: snapshotPaidTotal,
         changeAmount: Math.max(0, snapshotChange),
         payments: paymentsList.length > 0 ? paymentsList : undefined,
+        coupon: snapshotCoupon,
       };
 
       // Clear cart immediately so user can start next sale
       clearCart();
       showToast('success', `Sale #${sale.id} saved!`);
+
+      // Pop the cash drawer as soon as the sale is saved — independent of
+      // whether the cashier then prints. Never blocks or fails the sale.
+      const thermalCfg = loadThermalConfig();
+      if (shouldOpenDrawerForSale(thermalCfg, paymentEntries)) {
+        openCashDrawer(thermalCfg).catch(err => {
+          console.error('[cash drawer]', err);
+          showToast('error', err instanceof Error ? err.message : 'Could not open cash drawer');
+        });
+      }
 
       // FBR: fire-and-forget — don't block the UI
       if (fbrService.isEnabled() && !isReturnCart) {
@@ -490,7 +605,7 @@ export function useSaleLogic() {
               return a + (i.taxMethod === 'INCLUSIVE' ? afterDisc - taxAmt : afterDisc);
             }, 0);
             const taxAmt = cartSnapshot.reduce((a, i) => a + computeLine(i).taxAmt, 0);
-            const discAmt = cartSnapshot.reduce((a, i) => a + computeLine(i).discAmt, 0) + snapshotInvoiceDiscount;
+            const discAmt = cartSnapshot.reduce((a, i) => a + computeLine(i).discAmt, 0) + snapshotInvoiceDiscount + (snapshotCoupon?.discount ?? 0);
             const totalQty = cartSnapshot.reduce((a, i) => a + i.qty, 0);
             const hasBankPayment = paymentEntries.some(p => p.accountId == 2);
             const fbrResponse = await fbrService.generateInvoice({
@@ -555,6 +670,8 @@ export function useSaleLogic() {
     } catch (e: unknown) {
       console.error('[submit sale]', e);
       showToast('error', parseError(e, 'Failed to save sale'));
+      // A coupon used up at another till meanwhile is refused: reload what is left.
+      setCouponsVersion(v => v + 1);
     } finally {
       setSaving(false);
     }
@@ -580,6 +697,11 @@ export function useSaleLogic() {
     maxDiscountPercent,
     exemptFromLimits,
     user,
+    billAllowance,
+    coupon,
+    couponDiscount,
+    couponInfo,
+    totalInvoiceDiscount,
   ]);
 
   holdSaleRef.current = holdSale;
@@ -682,6 +804,14 @@ export function useSaleLogic() {
     allowCartProfitView,
     maxDiscountPercent,
     maxInvoiceDiscount,
+    billPromotion,
+    promotions,
+    coupon,
+    couponDiscount,
+    couponShortBy: couponInfo?.shortBy ?? 0,
+    couponsSkipped: skippedCouponIds.length > 0,
+    removeCoupon,
+    restoreCoupons,
     exemptFromLimits,
     cartProfitInfo,
     barcodeRef,

@@ -162,13 +162,17 @@ export function validateInvoiceDiscount(cart: CartItem[], invoiceDiscount: numbe
 export function validateCart(
   cart: CartItem[],
   invoiceDiscount: number,
-  limits?: TillLimits
+  limits?: TillLimits,
+  /** What a running bill promotion covers of the invoice discount — exempt from the cashier's limit. */
+  billPromotionAllowance = 0
 ): string | null {
   return (
     validateQuantities(cart) ??
     validateLineCostPrices(cart) ??
     validateInvoiceDiscount(cart, invoiceDiscount) ??
-    (limits ? validateTillLimits(cart, invoiceDiscount, limits) : null)
+    (limits
+      ? validateTillLimits(cart, Math.max(0, invoiceDiscount - billPromotionAllowance), limits)
+      : null)
   );
 }
 
@@ -221,11 +225,20 @@ export function allowedPrices(item: CartItem): number[] {
   );
 }
 
-/** A line's discount as a percentage of its unit price. */
+/**
+ * The cashier's own share of a line discount, as a percentage of the price —
+ * the part a running promotion covers (promoAllowance) is the shop's, not theirs.
+ */
 export function discountPercentOf(item: CartItem): number {
-  if (item.discountType === 'PERCENTAGE') return item.discount;
-  if (item.price <= 0) return item.discount > 0 ? 100 : 0;
-  return (item.discount / item.price) * 100;
+  const allowance = item.promoAllowance ?? 0;
+  if (allowance <= 0) {
+    if (item.discountType === 'PERCENTAGE') return item.discount;
+    if (item.price <= 0) return item.discount > 0 ? 100 : 0;
+    return (item.discount / item.price) * 100;
+  }
+  if (item.price <= 0) return 0;
+  const own = Math.max(0, unitDiscountAmount(item) - allowance);
+  return (own / item.price) * 100;
 }
 
 /** Gross value of the selling lines, before any discount. */

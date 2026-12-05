@@ -49,6 +49,8 @@ export const API_ENDPOINTS = {
         delete: (id: number) => `/accounts/${id}`,
         transfer: '/accounts/transfer',
         transfers: '/accounts/transfers',
+        capital: '/accounts/capital',
+        capitalDelete: (id: number) => `/accounts/capital/${id}`,
     },
     customers: {
         list: '/customers',
@@ -169,6 +171,14 @@ export const API_ENDPOINTS = {
         detail: (id: number) => `/advance-bookings/${id}`,
         updateStatus: (id: number) => `/advance-bookings/${id}/status`,
         delete: (id: number) => `/advance-bookings/${id}`,
+    },
+    coupons: {
+        list: '/coupons',
+        available: '/coupons/available',
+        create: '/coupons',
+        detail: (id: number) => `/coupons/${id}`,
+        update: (id: number) => `/coupons/${id}`,
+        delete: (id: number) => `/coupons/${id}`,
     },
     promotions: {
         list: '/promotions',

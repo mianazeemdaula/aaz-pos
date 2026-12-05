@@ -63,6 +63,16 @@ impl ThermalRenderer {
         let right_margin = w - left_margin;
         let center_x = w / 2.0;
 
+        // Urdu invoice: Urdu labels, right-to-left layout (every x is mirrored in `draw`), taller Nastaleeq leading.
+        let rtl = invoice.lang.as_deref() == Some("ur");
+        let t = |en: &'static str, ur: &'static str| if rtl { ur } else { en };
+        let lead = if rtl { 10.0 } else { 4.0 };
+
+        // A lucky-draw slip is its own short slip, printed after the complete invoice.
+        if invoice.lucky_draw {
+            return Ok(self.lucky_draw_slip(invoice, w, rtl, lead, render, pixmap_opt));
+        }
+
         // 1. Optional Logo
         if let Some(ref logo_b64) = invoice.logo_base64 {
             if let Ok(logo_bytes) = STANDARD.decode(logo_b64.trim()) {
@@ -111,7 +121,7 @@ impl ThermalRenderer {
         // 2. Business Name & Info
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, &invoice.business_name, center_x, y + font_title, font_title, true, TextAlign::Center);
+                self.draw(pm, rtl, w, &invoice.business_name, center_x, y + font_title, font_title, true, TextAlign::Center);
             }
         }
         y += font_title + 8.0;
@@ -122,23 +132,23 @@ impl ThermalRenderer {
                 for line in lines {
                     if render {
                         if let Some(ref mut pm) = pixmap_opt {
-                            self.shaper.draw_text(pm, &line, center_x, y + font_business_info, font_business_info, false, TextAlign::Center);
+                            self.draw(pm, rtl, w, &line, center_x, y + font_business_info, font_business_info, false, TextAlign::Center);
                         }
                     }
-                    y += font_business_info + 4.0;
+                    y += font_business_info + lead;
                 }
             }
         }
 
         if let Some(ref phone) = invoice.business_phone {
             if !phone.trim().is_empty() {
-                let text = format!("Tel: {}", phone);
+                let label = t("Tel:", "فون:");
                 if render {
                     if let Some(ref mut pm) = pixmap_opt {
-                        self.shaper.draw_text(pm, &text, center_x, y + font_business_info, font_business_info, false, TextAlign::Center);
+                        self.draw_pair(pm, rtl, w, label, phone, center_x, y + font_business_info, font_business_info, false, TextAlign::Center);
                     }
                 }
-                y += font_business_info + 4.0;
+                y += font_business_info + lead;
             }
         }
 
@@ -158,10 +168,10 @@ impl ThermalRenderer {
             let text = tax_ids.join(" | ");
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, &text, center_x, y + font_small, font_small, false, TextAlign::Center);
+                    self.draw(pm, rtl, w, &text, center_x, y + font_small, font_small, false, TextAlign::Center);
                 }
             }
-            y += font_small + 4.0;
+            y += font_small + lead;
         }
 
         y += 4.0;
@@ -172,7 +182,7 @@ impl ThermalRenderer {
         let is_dup = invoice.is_duplicate || invoice.title.to_uppercase().contains("DUPLICATE");
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, &invoice.title, center_x, y + font_header, font_header, true, TextAlign::Center);
+                self.draw(pm, rtl, w, &invoice.title, center_x, y + font_header, font_header, true, TextAlign::Center);
             }
         }
         y += font_header + 4.0;
@@ -180,38 +190,38 @@ impl ThermalRenderer {
         if is_dup {
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, "*** DUPLICATE ***", center_x, y + font_body, font_body, true, TextAlign::Center);
+                    self.draw(pm, rtl, w, t("*** DUPLICATE ***", "*** ڈپلیکیٹ ***"), center_x, y + font_body, font_body, true, TextAlign::Center);
                 }
             }
-            y += font_body + 4.0;
+            y += font_body + lead;
         }
         y += 4.0;
 
         // 4. Meta Information (Invoice #, Date, Cashier, Customer)
-        let inv_str = format!("Invoice #: {}", invoice.invoice_no);
+        let inv_label = t("Invoice #:", "بل نمبر:");
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, &inv_str, left_margin, y + font_body, font_body, true, TextAlign::Left);
-                self.shaper.draw_text(pm, &invoice.date_time, right_margin, y + font_body, font_body, false, TextAlign::Right);
+                self.draw_pair(pm, rtl, w, inv_label, &invoice.invoice_no, left_margin, y + font_body, font_body, true, TextAlign::Left);
+                self.draw(pm, rtl, w, &invoice.date_time, right_margin, y + font_body, font_body, false, TextAlign::Right);
             }
         }
-        y += font_body + 4.0;
+        y += font_body + lead;
 
         if let Some(ref cashier) = invoice.cashier {
             if !cashier.trim().is_empty() {
-                let cashier_str = format!("Cashier: {}", cashier);
+                let cashier_label = t("Cashier:", "کیشیئر:");
                 if render {
                     if let Some(ref mut pm) = pixmap_opt {
-                        self.shaper.draw_text(pm, &cashier_str, left_margin, y + font_small, font_small, false, TextAlign::Left);
+                        self.draw_pair(pm, rtl, w, cashier_label, cashier, left_margin, y + font_small, font_small, false, TextAlign::Left);
                     }
                 }
-                y += font_small + 4.0;
+                y += font_small + lead;
             }
         }
 
         if let Some(ref cust) = invoice.customer_name {
             if !cust.trim().is_empty() {
-                let mut cust_str = format!("Customer: {}", cust);
+                let mut cust_str = cust.clone();
                 if let Some(ref phone) = invoice.customer_phone {
                     if !phone.trim().is_empty() {
                         cust_str.push_str(&format!(" ({})", phone));
@@ -219,10 +229,10 @@ impl ThermalRenderer {
                 }
                 if render {
                     if let Some(ref mut pm) = pixmap_opt {
-                        self.shaper.draw_text(pm, &cust_str, left_margin, y + font_body, font_body, false, TextAlign::Left);
+                        self.draw_pair(pm, rtl, w, t("Customer:", "گاہک:"), &cust_str, left_margin, y + font_body, font_body, false, TextAlign::Left);
                     }
                 }
-                y += font_body + 4.0;
+                y += font_body + lead;
             }
         }
 
@@ -246,16 +256,16 @@ impl ThermalRenderer {
 
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, "Qty", col_qty_x, y + font_items_table, font_items_table, true, TextAlign::Left);
-                self.shaper.draw_text(pm, "Item", col_name_x, y + font_items_table, font_items_table, true, TextAlign::Left);
-                self.shaper.draw_text(pm, "Rate", col_rate_x + col_rate_w - 4.0, y + font_items_table, font_items_table, true, TextAlign::Right);
+                self.draw(pm, rtl, w, t("Qty", "تعداد"), col_qty_x, y + font_items_table, font_items_table, true, TextAlign::Left);
+                self.draw(pm, rtl, w, t("Item", "نام"), col_name_x, y + font_items_table, font_items_table, true, TextAlign::Left);
+                self.draw(pm, rtl, w, t("Rate", "ریٹ"), col_rate_x + col_rate_w - 4.0, y + font_items_table, font_items_table, true, TextAlign::Right);
                 if has_discount {
-                    self.shaper.draw_text(pm, "Disc", col_disc_x + col_disc_w - 4.0, y + font_items_table, font_items_table, true, TextAlign::Right);
+                    self.draw(pm, rtl, w, t("Disc", "رعایت"), col_disc_x + col_disc_w - 4.0, y + font_items_table, font_items_table, true, TextAlign::Right);
                 }
-                self.shaper.draw_text(pm, "Total", col_tot_x, y + font_items_table, font_items_table, true, TextAlign::Right);
+                self.draw(pm, rtl, w, t("Total", "رقم"), col_tot_x, y + font_items_table, font_items_table, true, TextAlign::Right);
             }
         }
-        y += font_items_table + 4.0;
+        y += font_items_table + lead;
         self.draw_divider(left_margin, right_margin, y, 1.0, render, pixmap_opt);
         y += 6.0;
 
@@ -273,33 +283,34 @@ impl ThermalRenderer {
             let disc_str = if item.discount > 0.0 { format!("{:.2}", item.discount) } else { "—".to_string() };
             let tot_str = format!("{:.2}", item.total);
 
-            let row_h = (lines_count as f32) * (font_items_table + 4.0);
+            let row_h = (lines_count as f32) * (font_items_table + lead);
 
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
                     // Qty
-                    self.shaper.draw_text(pm, &qty_str, col_qty_x, y + font_items_table, font_items_table, false, TextAlign::Left);
+                    self.draw(pm, rtl, w, &qty_str, col_qty_x, y + font_items_table, font_items_table, false, TextAlign::Left);
 
                     // Name lines
                     for (l_idx, line) in name_lines.iter().enumerate() {
-                        let line_y = y + font_items_table + (l_idx as f32 * (font_items_table + 4.0));
+                        let line_y = y + font_items_table + (l_idx as f32 * (font_items_table + lead));
                         let is_urdu = TextShaper::is_urdu_or_arabic(line);
                         // If Urdu, align right in column or left? Standard is left or right based on script
-                        let name_align = if is_urdu { TextAlign::Right } else { TextAlign::Left };
-                        let name_x = if is_urdu { col_name_x + col_name_w - 6.0 } else { col_name_x };
-                        self.shaper.draw_text(pm, line, name_x, line_y, font_items_table, false, name_align);
+                        let right_in_col = is_urdu && !rtl;
+                        let name_align = if right_in_col { TextAlign::Right } else { TextAlign::Left };
+                        let name_x = if right_in_col { col_name_x + col_name_w - 6.0 } else { col_name_x };
+                        self.draw(pm, rtl, w, line, name_x, line_y, font_items_table, false, name_align);
                     }
 
                     // Rate
-                    self.shaper.draw_text(pm, &rate_str, col_rate_x + col_rate_w - 4.0, y + font_items_table, font_items_table, false, TextAlign::Right);
+                    self.draw(pm, rtl, w, &rate_str, col_rate_x + col_rate_w - 4.0, y + font_items_table, font_items_table, false, TextAlign::Right);
 
                     // Disc
                     if has_discount {
-                        self.shaper.draw_text(pm, &disc_str, col_disc_x + col_disc_w - 4.0, y + font_items_table, font_items_table, false, TextAlign::Right);
+                        self.draw(pm, rtl, w, &disc_str, col_disc_x + col_disc_w - 4.0, y + font_items_table, font_items_table, false, TextAlign::Right);
                     }
 
                     // Total
-                    self.shaper.draw_text(pm, &tot_str, col_tot_x, y + font_items_table, font_items_table, false, TextAlign::Right);
+                    self.draw(pm, rtl, w, &tot_str, col_tot_x, y + font_items_table, font_items_table, false, TextAlign::Right);
                 }
             }
 
@@ -319,6 +330,7 @@ impl ThermalRenderer {
         };
 
         let section_top_y = y;
+        let tot_div = if rtl { (w - right_margin, w - totals_label_x) } else { (totals_label_x, right_margin) };
 
         // LEFT COLUMN: Payment Breakdown
         let mut pay_y = section_top_y;
@@ -328,10 +340,10 @@ impl ThermalRenderer {
 
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, "Payment Breakdown:", pay_left_x, pay_y + font_body, font_body, true, TextAlign::Left);
+                    self.draw(pm, rtl, w, t("Payment Breakdown:", "ادائیگی کی تفصیل:"), pay_left_x, pay_y + font_body, font_body, true, TextAlign::Left);
                 }
             }
-            pay_y += font_body + 4.0;
+            pay_y += font_body + lead;
 
             for p in &invoice.payments {
                 if p.amount <= 0.0 && invoice.payments.len() > 1 {
@@ -341,8 +353,8 @@ impl ThermalRenderer {
                     if let Some(ref mut pm) = pixmap_opt {
                         let is_urdu = TextShaper::is_urdu_or_arabic(&p.name);
                         let p_name = if is_urdu { p.name.clone() } else { p.name.clone() };
-                        self.shaper.draw_text(pm, &p_name, pay_left_x, pay_y + font_small, font_small, false, TextAlign::Left);
-                        self.shaper.draw_text(pm, &format!("Rs. {:.2}", p.amount), pay_right_x, pay_y + font_small, font_small, false, TextAlign::Right);
+                        self.draw(pm, rtl, w, &p_name, pay_left_x, pay_y + font_small, font_small, false, TextAlign::Left);
+                        self.draw(pm, rtl, w, &format!("Rs. {:.2}", p.amount), pay_right_x, pay_y + font_small, font_small, false, TextAlign::Right);
                     }
                 }
                 pay_y += font_small + 3.0;
@@ -355,66 +367,66 @@ impl ThermalRenderer {
         // Subtotal
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, "Subtotal:", totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
-                self.shaper.draw_text(pm, &format!("Rs. {:.2}", invoice.subtotal), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
+                self.draw(pm, rtl, w, t("Subtotal:", "ذیلی کل:"), totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
+                self.draw(pm, rtl, w, &format!("Rs. {:.2}", invoice.subtotal), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
             }
         }
-        tot_y += font_body + 4.0;
+        tot_y += font_body + lead;
 
         // Discount
         if invoice.discount_amount > 0.0 {
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, "Discount:", totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
-                    self.shaper.draw_text(pm, &format!("-Rs. {:.2}", invoice.discount_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
+                    self.draw(pm, rtl, w, t("Discount:", "رعایت:"), totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
+                    self.draw(pm, rtl, w, &format!("-Rs. {:.2}", invoice.discount_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
                 }
             }
-            tot_y += font_body + 4.0;
+            tot_y += font_body + lead;
         }
 
         // Tax
         if invoice.tax_amount > 0.0 {
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, "Tax:", totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
-                    self.shaper.draw_text(pm, &format!("Rs. {:.2}", invoice.tax_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
+                    self.draw(pm, rtl, w, t("Tax:", "ٹیکس:"), totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
+                    self.draw(pm, rtl, w, &format!("Rs. {:.2}", invoice.tax_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
                 }
             }
-            tot_y += font_body + 4.0;
+            tot_y += font_body + lead;
         }
 
-        self.draw_divider(totals_label_x, right_margin, tot_y, 1.5, render, pixmap_opt);
+        self.draw_divider(tot_div.0, tot_div.1, tot_y, 1.5, render, pixmap_opt);
         tot_y += 6.0;
 
         // Grand Total (Emphasized, Bold, Larger)
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, "TOTAL:", totals_label_x, tot_y + font_large, font_large, true, TextAlign::Left);
-                self.shaper.draw_text(pm, &format!("Rs. {:.2}", invoice.grand_total), right_margin, tot_y + font_large, font_large, true, TextAlign::Right);
+                self.draw(pm, rtl, w, t("TOTAL:", "کل رقم:"), totals_label_x, tot_y + font_large, font_large, true, TextAlign::Left);
+                self.draw(pm, rtl, w, &format!("Rs. {:.2}", invoice.grand_total), right_margin, tot_y + font_large, font_large, true, TextAlign::Right);
             }
         }
         tot_y += font_large + 6.0;
 
-        self.draw_divider(totals_label_x, right_margin, tot_y, 1.5, render, pixmap_opt);
+        self.draw_divider(tot_div.0, tot_div.1, tot_y, 1.5, render, pixmap_opt);
         tot_y += 6.0;
 
         // Paid & Change
         if invoice.paid_amount > 0.0 {
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, "Paid Amount:", totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
-                    self.shaper.draw_text(pm, &format!("Rs. {:.2}", invoice.paid_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
+                    self.draw(pm, rtl, w, t("Paid Amount:", "ادا شدہ رقم:"), totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
+                    self.draw(pm, rtl, w, &format!("Rs. {:.2}", invoice.paid_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
                 }
             }
-            tot_y += font_body + 4.0;
+            tot_y += font_body + lead;
 
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, "Change / Return:", totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
-                    self.shaper.draw_text(pm, &format!("Rs. {:.2}", invoice.change_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
+                    self.draw(pm, rtl, w, t("Change / Return:", "بقایا واپسی:"), totals_label_x, tot_y + font_body, font_body, false, TextAlign::Left);
+                    self.draw(pm, rtl, w, &format!("Rs. {:.2}", invoice.change_amount), right_margin, tot_y + font_body, font_body, false, TextAlign::Right);
                 }
             }
-            tot_y += font_body + 4.0;
+            tot_y += font_body + lead;
         }
 
         y = pay_y.max(tot_y);
@@ -428,21 +440,21 @@ impl ThermalRenderer {
             if let Some(prev) = invoice.customer_previous_balance {
                 if render {
                     if let Some(ref mut pm) = pixmap_opt {
-                        self.shaper.draw_text(pm, "Previous Balance:", left_margin, y + font_body, font_body, false, TextAlign::Left);
-                        self.shaper.draw_text(pm, &format!("Rs. {:.2}", prev), right_margin, y + font_body, font_body, false, TextAlign::Right);
+                        self.draw(pm, rtl, w, t("Previous Balance:", "سابقہ بقایا:"), left_margin, y + font_body, font_body, false, TextAlign::Left);
+                        self.draw(pm, rtl, w, &format!("Rs. {:.2}", prev), right_margin, y + font_body, font_body, false, TextAlign::Right);
                     }
                 }
-                y += font_body + 4.0;
+                y += font_body + lead;
             }
 
             if let Some(new_b) = invoice.customer_new_balance {
                 if render {
                     if let Some(ref mut pm) = pixmap_opt {
-                        self.shaper.draw_text(pm, "Current Balance:", left_margin, y + font_body, font_body, true, TextAlign::Left);
-                        self.shaper.draw_text(pm, &format!("Rs. {:.2}", new_b), right_margin, y + font_body, font_body, true, TextAlign::Right);
+                        self.draw(pm, rtl, w, t("Current Balance:", "موجودہ بقایا:"), left_margin, y + font_body, font_body, true, TextAlign::Left);
+                        self.draw(pm, rtl, w, &format!("Rs. {:.2}", new_b), right_margin, y + font_body, font_body, true, TextAlign::Right);
                     }
                 }
-                y += font_body + 4.0;
+                y += font_body + lead;
             }
         }
 
@@ -483,10 +495,10 @@ impl ThermalRenderer {
                 y += 10.0;
 
                 if let Some(ref fbr_id) = invoice.fbr_invoice_id {
-                    let fbr_label = format!("FBR Invoice #: {}", fbr_id);
+                    let fbr_label = t("FBR Invoice #:", "ایف بی آر انوائس نمبر:");
                     if render {
                         if let Some(ref mut pm) = pixmap_opt {
-                            self.shaper.draw_text(pm, &fbr_label, center_x, y + font_body, font_body, true, TextAlign::Center);
+                            self.draw_pair(pm, rtl, w, fbr_label, fbr_id, center_x, y + font_body, font_body, true, TextAlign::Center);
                         }
                     }
                     y += font_body + 10.0;
@@ -590,6 +602,65 @@ impl ThermalRenderer {
             }
         }
 
+        // 9b. Shop QR codes (payment, social media): side by side, caption under each.
+        let shop_qrs: Vec<_> = invoice.extra_qrs.iter().filter(|q| !q.data.trim().is_empty()).take(3).collect();
+        if !shop_qrs.is_empty() {
+            y += 6.0;
+            self.draw_divider(left_margin, right_margin, y, 1.0, render, pixmap_opt);
+            y += 10.0;
+            let cols = shop_qrs.len();
+            let cell_w = (right_margin - left_margin) / cols as f32;
+            let max_qr = if is_compact { 120.0 } else { 150.0 };
+            let target = (cell_w - 12.0).min(max_qr);
+            let codes: Vec<_> = shop_qrs.iter()
+                .map(|q| QrCode::with_error_correction_level(q.data.trim().as_bytes(), EcLevel::M).ok())
+                .collect();
+            let size_of = |c: &QrCode| { let m = c.width(); m as f32 * (target / m as f32).floor().max(2.0) };
+            // Captions share one line under the tallest code.
+            let tallest = codes.iter().flatten().map(size_of).fold(0.0_f32, f32::max);
+            let mut row_h: f32 = 0.0;
+            for (i, (q, code)) in shop_qrs.iter().zip(&codes).enumerate() {
+                let Some(code) = code else { continue };
+                let modules = code.width();
+                let qr_w = size_of(code);
+                let module = qr_w / modules as f32;
+                // Columns run left to right on paper; a QR code is never mirrored, even on Urdu invoices.
+                let cell_center = left_margin + cell_w * (i as f32 + 0.5);
+                let qx0 = cell_center - qr_w / 2.0;
+                if render {
+                    if let Some(ref mut pm) = pixmap_opt {
+                        let mut paint = Paint::default();
+                        paint.set_color_rgba8(0, 0, 0, 255);
+                        paint.anti_alias = false;
+                        for my in 0..modules {
+                            for mx in 0..modules {
+                                if code[(mx, my)] == qrcode::Color::Dark {
+                                    if let Some(rect) = Rect::from_xywh(qx0 + mx as f32 * module, y + my as f32 * module, module, module) {
+                                        pm.fill_rect(rect, &paint, Transform::identity(), None);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let mut cap_y = y + tallest + 4.0;
+                if !q.label.trim().is_empty() {
+                    // draw() mirrors x on RTL invoices, so pass the mirrored centre to land under this code.
+                    let cap_x = if rtl { w - cell_center } else { cell_center };
+                    for line in self.shaper.wrap_text(q.label.trim(), cell_w - 8.0, font_small, true) {
+                        if render {
+                            if let Some(ref mut pm) = pixmap_opt {
+                                self.draw(pm, rtl, w, &line, cap_x, cap_y + font_small, font_small, true, TextAlign::Center);
+                            }
+                        }
+                        cap_y += font_small + lead;
+                    }
+                }
+                row_h = row_h.max(cap_y - y);
+            }
+            y += row_h + 4.0;
+        }
+
         // 10. Notes / Footer Message
         y += 4.0;
         self.draw_divider(left_margin, right_margin, y, 1.0, render, pixmap_opt);
@@ -615,7 +686,7 @@ impl ThermalRenderer {
                 for n_line in self.shaper.wrap_text(input_line, w - (left_margin * 2.0), size, false) {
                     if render {
                         if let Some(ref mut pm) = pixmap_opt {
-                            self.shaper.draw_text(pm, &n_line, center_x, y + size, size, false, TextAlign::Center);
+                            self.draw(pm, rtl, w, &n_line, center_x, y + size, size, false, TextAlign::Center);
                         }
                     }
                     y += size + leading;
@@ -624,11 +695,11 @@ impl ThermalRenderer {
         }
 
         // Standard thank you note
-        let thank_you_en = "Thank you for your visit!";
+        let thank_you_en = t("Thank you for your visit!", "تشریف آوری کا شکریہ!");
 
         if render {
             if let Some(ref mut pm) = pixmap_opt {
-                self.shaper.draw_text(pm, thank_you_en, center_x, y + font_body, font_body, true, TextAlign::Center);
+                self.draw(pm, rtl, w, thank_you_en, center_x, y + font_body, font_body, true, TextAlign::Center);
             }
         }
         y += font_body + 10.0;
@@ -640,7 +711,7 @@ impl ThermalRenderer {
         for p_line in powered_lines {
             if render {
                 if let Some(ref mut pm) = pixmap_opt {
-                    self.shaper.draw_text(pm, &p_line, center_x, y + font_powered, font_powered, true, TextAlign::Center);
+                    self.draw(pm, rtl, w, &p_line, center_x, y + font_powered, font_powered, true, TextAlign::Center);
                 }
             }
             y += font_powered + 6.0;
@@ -648,6 +719,122 @@ impl ThermalRenderer {
         y += 10.0;
 
         Ok(y)
+    }
+
+    /// Lucky-draw slip for the box: store, banner, entry number, the bill, the coupon
+    /// and the customer's details (blank lines to fill in for a walk-in). Returns its height.
+    fn lucky_draw_slip(
+        &self,
+        invoice: &ThermalInvoice,
+        w: f32,
+        rtl: bool,
+        lead: f32,
+        render: bool,
+        pixmap_opt: &mut Option<&mut Pixmap>,
+    ) -> f32 {
+        let is_compact = w <= 384.0;
+        let font_title = if is_compact { 26.0 } else { 32.0 };
+        let font_banner = if is_compact { 24.0 } else { 30.0 };
+        let font_body = if is_compact { 18.0 } else { 22.0 };
+        let margin = if is_compact { 8.0 } else { 12.0 };
+        let center_x = w / 2.0;
+        let t = |en: &'static str, ur: &'static str| if rtl { ur } else { en };
+        let filled = |v: &Option<String>| v.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(String::from);
+        let blank = "____________________".to_string();
+
+        let mut y = 4.0;
+        let text = |y: &mut f32, s: &str, size: f32, bold: bool, pm: &mut Option<&mut Pixmap>| {
+            if render {
+                if let Some(ref mut p) = pm {
+                    self.draw(p, rtl, w, s, center_x, *y + size, size, bold, TextAlign::Center);
+                }
+            }
+            *y += size + lead;
+        };
+
+        text(&mut y, &invoice.business_name, font_title, true, pixmap_opt);
+        y += 2.0;
+        self.draw_divider(margin, w - margin, y, 2.0, render, pixmap_opt);
+        y += 8.0;
+        text(&mut y, t("*** LUCKY DRAW ***", "*** لکی ڈرا ***"), font_banner, true, pixmap_opt);
+        if let Some(entry) = filled(&invoice.lucky_draw_entry) {
+            if render {
+                if let Some(ref mut pm) = pixmap_opt {
+                    self.draw_pair(pm, rtl, w, t("Entry", "انٹری"), &entry, center_x, y + font_body, font_body, true, TextAlign::Center);
+                }
+            }
+            y += font_body + lead;
+        }
+        y += 4.0;
+        self.draw_divider(margin, w - margin, y, 1.0, render, pixmap_opt);
+        y += 8.0;
+
+        let mut rows: Vec<(&str, String)> = vec![
+            (t("Invoice #:", "بل نمبر:"), invoice.invoice_no.clone()),
+            (t("Date:", "تاریخ:"), invoice.date_time.clone()),
+            (t("Bill:", "بل:"), format!("Rs. {:.2}", invoice.grand_total)),
+        ];
+        if let Some(code) = filled(&invoice.coupon_code) {
+            rows.push((t("Coupon:", "کوپن:"), code));
+        }
+        if let Some(prize) = filled(&invoice.coupon_prize) {
+            rows.push((t("Prize:", "انعام:"), prize));
+        }
+        if invoice.coupon_discount > 0.0 {
+            rows.push((t("Coupon discount:", "کوپن رعایت:"), format!("Rs. {:.2}", invoice.coupon_discount)));
+        }
+        rows.push((t("Customer:", "گاہک:"), filled(&invoice.customer_name).unwrap_or_else(|| blank.clone())));
+        rows.push((t("Phone:", "فون:"), filled(&invoice.customer_phone).unwrap_or_else(|| blank.clone())));
+        rows.push((t("Address:", "پتہ:"), filled(&invoice.customer_address).unwrap_or_else(|| blank.clone())));
+
+        for (label, value) in rows {
+            if render {
+                if let Some(ref mut pm) = pixmap_opt {
+                    self.draw_pair(pm, rtl, w, label, &value, margin, y + font_body, font_body, false, TextAlign::Left);
+                }
+            }
+            y += font_body + lead + 4.0;
+        }
+
+        y += 6.0;
+        self.draw_divider(margin, w - margin, y, 1.0, render, pixmap_opt);
+        y + 14.0
+    }
+
+    /// Draws text, mirrored horizontally on right-to-left (Urdu) invoices.
+    #[allow(clippy::too_many_arguments)]
+    fn draw(&self, pm: &mut Pixmap, rtl: bool, w: f32, text: &str, x: f32, y: f32, size: f32, bold: bool, align: TextAlign) {
+        let (x, align) = if !rtl {
+            (x, align)
+        } else {
+            let flipped = match align {
+                TextAlign::Left => TextAlign::Right,
+                TextAlign::Right => TextAlign::Left,
+                TextAlign::Center => TextAlign::Center,
+            };
+            (w - x, flipped)
+        };
+        self.shaper.draw_text(pm, text, x, y, size, bold, align);
+    }
+
+    /// Draws "label value". On RTL invoices the Urdu label and the value are shaped
+    /// separately (label on the right): mixing them in one bidi run reorders values like "0300-1234567".
+    #[allow(clippy::too_many_arguments)]
+    fn draw_pair(&self, pm: &mut Pixmap, rtl: bool, w: f32, label: &str, value: &str, x: f32, y: f32, size: f32, bold: bool, align: TextAlign) {
+        if !rtl {
+            return self.shaper.draw_text(pm, &format!("{} {}", label, value), x, y, size, bold, align);
+        }
+        let lw = self.shaper.measure_line(label, size, bold);
+        let gap = size * 0.3;
+        let total = lw + gap + self.shaper.measure_line(value, size, bold);
+        let px = w - x;
+        let right = match align {
+            TextAlign::Left => px, // logical left edge mirrors to the physical right edge
+            TextAlign::Right => px + total,
+            TextAlign::Center => px + total / 2.0,
+        };
+        self.shaper.draw_text(pm, label, right, y, size, bold, TextAlign::Right);
+        self.shaper.draw_text(pm, value, right - lw - gap, y, size, bold, TextAlign::Right);
     }
 
     /// Crops fully transparent / near-white borders so the logo sits tight against the business name.
