@@ -17,6 +17,8 @@ export function Customers() {
   const [total, setTotal] = useState(0);
   const { get, page, setPage, update: updateParams } = useListParams('/customers');
   const q = get('q');
+  const sort = get('sort');
+  const inactiveDays = get('inactiveDays');
   const [loading, setLoading] = useState(false);
   const [modal, setModal] = useState<{ mode: 'add' | 'edit'; item?: Customer } | null>(null);
   const [confirm, setConfirm] = useState<{ id: number } | null>(null);
@@ -30,9 +32,9 @@ export function Customers() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    try { const r = await customerService.list({ q, page, pageSize: PAGE_SIZE }); setItems(r.data); setTotal(r.pagination?.total ?? 0); }
+    try { const r = await customerService.list({ q, page, pageSize: PAGE_SIZE, sort: sort || undefined, inactiveDays: inactiveDays || undefined }); setItems(r.data); setTotal(r.pagination?.total ?? 0); }
     catch { setItems([]); } finally { setLoading(false); }
-  }, [q, page]);
+  }, [q, page, sort, inactiveDays]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -99,6 +101,21 @@ export function Customers() {
             <input value={q} onChange={e => updateParams({ q: e.target.value, page: 1 })} placeholder="Search by name, phone..."
               className="w-full pl-9 pr-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
           </div>
+          <div className="flex flex-wrap gap-2 mt-2">
+            <select aria-label="Sort customers" value={sort} onChange={e => updateParams({ sort: e.target.value, page: 1 })}
+              className="px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+              <option value="">Sort: Name</option>
+              <option value="visits">Sort: Most visits</option>
+              <option value="spend">Sort: Highest spend</option>
+            </select>
+            <select aria-label="Last visit filter" value={inactiveDays} onChange={e => updateParams({ inactiveDays: e.target.value, page: 1 })}
+              className="px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
+              <option value="">All customers</option>
+              <option value="30">Not seen in 30+ days</option>
+              <option value="60">Not seen in 60+ days</option>
+              <option value="90">Not seen in 90+ days</option>
+            </select>
+          </div>
         </div>
         {loading ? <div className="flex justify-center py-10"><Loader2 size={20} className="text-primary-600 animate-spin" /></div>
           : items.length === 0 ? <p className="text-center text-gray-400 py-10 text-sm">No customers found</p>
@@ -115,6 +132,9 @@ export function Customers() {
                       <th className="px-4 py-2">City</th>
                       <th className="px-4 py-2">Address</th>
                       <th className="px-4 py-2 text-right">Credit Limit</th>
+                      <th className="px-4 py-2 text-right">Visits</th>
+                      <th className="px-4 py-2 text-right">Spend</th>
+                      <th className="px-4 py-2">Last Visit</th>
                       <th className="px-4 py-2 text-right">Balance</th>
                       <th className="px-4 py-2">Actions</th>
                     </tr>
@@ -132,6 +152,9 @@ export function Customers() {
                         <td className="px-4 py-2.5 text-right text-gray-500 whitespace-nowrap">
                           {item.creditLimit ? fmt(item.creditLimit) : '—'}
                         </td>
+                        <td className="px-4 py-2.5 text-right text-gray-500">{item.visits ?? 0}</td>
+                        <td className="px-4 py-2.5 text-right text-gray-500 whitespace-nowrap">{item.totalSpend ? fmt(item.totalSpend) : '—'}</td>
+                        <td className="px-4 py-2.5 text-gray-500 whitespace-nowrap text-xs">{item.lastVisit ? new Date(item.lastVisit).toLocaleDateString() : '—'}</td>
                         <td className="px-4 py-2.5 text-right whitespace-nowrap">
                           <span className={`text-xs font-medium ${item.balance > 0 ? 'text-red-600' : item.balance < 0 ? 'text-green-600' : 'text-gray-400'}`}>
                             {item.balance !== 0 ? fmt(Math.abs(item.balance)) : 'Clear'}

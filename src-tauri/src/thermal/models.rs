@@ -42,6 +42,9 @@ pub struct ThermalInvoice {
     pub customer_new_balance: Option<f64>,
 
     pub items: Vec<ThermalItem>,
+    /// Always print the Disc column (sale/purchase bills), even when no line has a discount
+    #[serde(default)]
+    pub show_discount: bool,
     #[serde(default)]
     pub payments: Vec<ThermalPayment>,
 

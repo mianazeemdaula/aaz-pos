@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Building2, FileText, Printer, ShieldCheck, ShoppingCart, Database, Users, KeyRound
+  Building2, FileText, Printer, ShieldCheck, ShoppingCart, Database, Users, KeyRound, Gift
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -10,6 +10,7 @@ const TABS = [
   { path: '/settings/thermal', label: 'Thermal Printer', icon: Printer },
   { path: '/settings/fbr', label: 'FBR Fiscal Gateway', icon: ShieldCheck },
   { path: '/settings/sales', label: 'Sales & Inventory Rules', icon: ShoppingCart },
+  { path: '/settings/loyalty', label: 'Loyalty', icon: Gift },
   { path: '/settings/database', label: 'Database Backup', icon: Database },
   { path: '/settings/user-permissions', label: 'User Permissions', icon: Users },
 ];

@@ -4,7 +4,7 @@
  * Direct Tauri / Rust Pipeline:
  * Tauri / Rust -> Skia -> HarfBuzz text shaping -> Urdu font -> 203 DPI raster -> 1-bit conversion -> ESC/POS
  */
-import type { Sale, Customer } from '../../types/pos';
+import type { Sale, Customer, SaleLoyalty } from '../../types/pos';
 import {
     loadThermalConfig,
     printThermalInvoice,
@@ -17,6 +17,7 @@ import { formatInvoiceNumber } from './invoiceNumber';
 import { FBR_LOGO_BASE64 } from './fbrLogo';
 import { luckyDrawSlips } from '../coupons';
 import { parseInvoiceQrs } from './invoiceQr';
+import { loyaltyLines } from '../loyalty';
 
 export interface SaleInvoiceData {
     sale: Sale;
@@ -35,7 +36,10 @@ export interface SaleInvoiceData {
     fbrQrUrl?: string | null;
     /** Coupon on this bill; `discountAmount` excludes it. `entries` = lucky-draw entries earned. */
     coupon?: { code: string; discount: number; entries?: number; prize?: string } | null;
+    /** Loyalty earned on this sale: printed under the invoice note */
+    loyalty?: SaleLoyalty | null;
 }
+
 
 // Cache logo base64 in memory
 let _cachedLogoBase64: string | null | undefined = undefined;
@@ -54,6 +58,8 @@ export async function fetchLogoBase64(): Promise<string | undefined> {
 export function invalidateLogoCache(): void {
     _cachedLogoBase64 = undefined;
 }
+
+const joinLines = (...parts: (string | undefined)[]) => parts.filter(Boolean).join('\n') || undefined;
 
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -131,6 +137,7 @@ async function buildSaleInvoiceAndSettings(
         customer_previous_balance: data.customer?.previousBalance,
         customer_new_balance: data.customer?.newBalance,
         is_duplicate: !!data.isDuplicate,
+        show_discount: true,
         items: data.items.map(item => ({
             // Urdu invoice falls back to the English name when a product has no Urdu name
             name: (urdu && item.nameUrdu?.trim()) || item.name,
@@ -163,8 +170,8 @@ async function buildSaleInvoiceAndSettings(
         fbr_invoice_id: fbrId ? fbrId.toString() : undefined,
         qr_data: fbrId ? fbrId.toString() : (data.fbrQrUrl || undefined),
         fbr_logo_base64: fbrId ? FBR_LOGO_BASE64 : undefined,
-        notes: urdu ? undefined : dbCompany.invoiceNote || undefined,
-        notes_urdu: urdu ? dbCompany.invoiceNoteUrdu || undefined : undefined,
+        notes: urdu ? undefined : joinLines(dbCompany.invoiceNote, loyaltyLines(data.loyalty)),
+        notes_urdu: urdu ? joinLines(dbCompany.invoiceNoteUrdu, loyaltyLines(data.loyalty, 'ur')) : undefined,
         lang: urdu ? 'ur' : 'en',
         coupon_code: data.coupon?.code,
         coupon_discount: data.coupon?.discount,

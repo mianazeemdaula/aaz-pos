@@ -241,7 +241,8 @@ impl ThermalRenderer {
         y += 6.0;
 
         // 5. Items Table Header
-        let has_discount = invoice.items.iter().any(|i| i.discount > 0.0);
+        // Sale and purchase bills always print Disc ("—" on lines without one); other slips only when a line has a discount.
+        let has_discount = invoice.show_discount || invoice.items.iter().any(|i| i.discount > 0.0);
         let col_qty_w = if is_compact { if has_discount { 34.0 } else { 38.0 } } else { 52.0 };
         let col_rate_w = if is_compact { if has_discount { 66.0 } else { 72.0 } } else { 95.0 };
         let col_disc_w = if has_discount { if is_compact { 52.0 } else { 75.0 } } else { 0.0 };

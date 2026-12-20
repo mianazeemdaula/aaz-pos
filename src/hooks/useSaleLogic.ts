@@ -580,6 +580,7 @@ export function useSaleLogic() {
         changeAmount: Math.max(0, snapshotChange),
         payments: paymentsList.length > 0 ? paymentsList : undefined,
         coupon: snapshotCoupon,
+        loyalty: sale.loyalty,
       };
 
       // Clear cart immediately so user can start next sale

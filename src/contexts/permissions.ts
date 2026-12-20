@@ -25,6 +25,7 @@ export const PERMISSION_MODULES = [
   'categories',
   'brands',
   'stock-adjustments',
+  'stock-audits',
   // Parties
   'customers',
   'suppliers',
@@ -56,6 +57,7 @@ export const PERMISSION_LABELS: Record<PermissionModule, string> = {
   'categories':       'Categories',
   'brands':           'Brands',
   'stock-adjustments':'Stock Adjustments',
+  'stock-audits':     'Stock Audits',
   'customers':        'Customers',
   'suppliers':        'Suppliers',
   'employees':        'Employees',

@@ -29,6 +29,7 @@ const ROUTE_PERMISSION_MAP: Record<string, PermissionModule> = {
   '/categories':        'categories',
   '/brands':            'brands',
   '/stock-adjustments': 'stock-adjustments',
+  '/stock-audits':      'stock-audits',
 
   // Parties
   '/customers':         'customers',

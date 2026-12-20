@@ -23,6 +23,8 @@ export interface CompanySettings {
   luckyDrawCut: boolean;
   /** QR codes printed at the foot of sale invoices */
   invoiceQrCodes: InvoiceQr[];
+  /** Repeat-customer reward rules; edited on Settings → Loyalty, read by the server */
+  loyalty?: unknown;
 }
 
 export interface FbrSettings {

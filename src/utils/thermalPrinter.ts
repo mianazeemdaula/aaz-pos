@@ -53,6 +53,8 @@ export interface ThermalInvoiceData {
     customer_new_balance?: number;
 
     items: ThermalInvoiceItem[];
+    /** Always print the Disc column (sale/purchase bills) */
+    show_discount?: boolean;
     payments?: ThermalInvoicePayment[];
 
     subtotal: number;

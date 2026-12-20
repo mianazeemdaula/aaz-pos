@@ -37,7 +37,11 @@ pub fn render_preview_base64(invoice: ThermalInvoice, config: ThermalPrinterConf
 
 /// Send a test print slip
 pub fn print_test_slip(config: ThermalPrinterConfig) -> Result<String, String> {
-    let test_invoice = ThermalInvoice {
+    print_invoice(test_slip_invoice(), config)
+}
+
+fn test_slip_invoice() -> ThermalInvoice {
+    ThermalInvoice {
         business_name: "AAZIFY POS TEST".to_string(),
         business_address: Some("Thermal Printer Diagnostics".to_string()),
         business_phone: Some("042-1234567".to_string()),
@@ -67,6 +71,7 @@ pub fn print_test_slip(config: ThermalPrinterConfig) -> Result<String, String> {
                 total: 270.0,
             },
         ],
+        show_discount: true,
         subtotal: 780.0,
         discount_amount: 10.0,
         tax_amount: 0.0,
@@ -94,14 +99,56 @@ pub fn print_test_slip(config: ThermalPrinterConfig) -> Result<String, String> {
         logo_base64: None,
         fbr_logo_base64: None,
         is_duplicate: false,
-    };
-
-    print_invoice(test_invoice, config)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn preview_config(paper: &str) -> ThermalPrinterConfig {
+        ThermalPrinterConfig {
+            connection_type: "USB".to_string(),
+            printer_name: None,
+            ip_address: None,
+            tcp_port: None,
+            paper_size: Some(paper.to_string()),
+            cut_paper: None,
+            beep: None,
+            open_cash_drawer: None,
+            feed_lines: None,
+            emulation: None,
+            logo_scale: None,
+        }
+    }
+
+    /// Renders sample invoices for every paper size and language.
+    /// Set THERMAL_PREVIEW_DIR to also write the PNGs for a visual check.
+    #[test]
+    fn renders_sample_invoices() {
+        let renderer = ThermalRenderer::new().expect("renderer");
+        let out = std::env::var("THERMAL_PREVIEW_DIR").ok();
+        let no_disc = {
+            let mut i = test_slip_invoice();
+            for it in &mut i.items { it.total += it.discount; it.discount = 0.0; }
+            i.discount_amount = 0.0;
+            i.grand_total = i.subtotal;
+            i.change_amount = i.paid_amount - i.grand_total;
+            i
+        };
+        let slip = ThermalInvoice { show_discount: false, ..no_disc.clone() };
+        let urdu = ThermalInvoice { lang: Some("ur".to_string()), ..test_slip_invoice() };
+        for (name, inv) in [("disc", test_slip_invoice()), ("nodisc", no_disc), ("urdu", urdu), ("slip", slip)] {
+            for paper in ["Mm80", "Mm58"] {
+                let pm = renderer.render(&inv, &preview_config(paper)).expect("render");
+                assert_eq!(pm.width(), if paper == "Mm58" { 384 } else { 576 });
+                assert!(pm.height() > 200);
+                if let Some(dir) = &out {
+                    pm.save_png(format!("{dir}/{name}_{paper}.png")).expect("save png");
+                }
+            }
+        }
+    }
 
     #[test]
     #[ignore]

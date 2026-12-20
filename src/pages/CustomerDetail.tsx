@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { listPath } from '../hooks/useListParams';
-import { ArrowLeft, AlertCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, AlertCircle, Loader2, Gift } from 'lucide-react';
 import { customerService } from '../services/pos.service';
 import { formatCNIC, formatPhone } from '../utils/formatters';
-import type { Customer, CustomerLedgerEntry } from '../types/pos';
+import type { Customer, CustomerLedgerEntry, CustomerLoyalty } from '../types/pos';
 
 const fmt = (n?: number | null) => n == null ? 'Rs 0.00' : `Rs ${n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
@@ -14,6 +14,7 @@ export function CustomerDetail() {
   const [ledger, setLedger] = useState<CustomerLedgerEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loyalty, setLoyalty] = useState<CustomerLoyalty | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -21,6 +22,7 @@ export function CustomerDetail() {
       .then(([c, l]) => { setCustomer(c); setLedger(l.data ?? l); })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false));
+    customerService.loyalty(Number(id)).then(setLoyalty).catch(() => setLoyalty(null));
   }, [id]);
 
   if (loading) return <div className="flex justify-center py-20"><Loader2 size={20} className="text-primary-600 animate-spin" /></div>;
@@ -50,6 +52,31 @@ export function CustomerDetail() {
             <div className="flex gap-1"><dt className="text-gray-500 w-24">Credit Limit</dt><dd className="text-gray-900 dark:text-gray-100">{fmt(customer.creditLimit ?? 0)}</dd></div>
           </dl>
         </div>
+
+        {loyalty && (
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
+            <h2 className="text-sm font-semibold mb-3 flex items-center gap-1.5"><Gift size={14} /> Loyalty</h2>
+            <dl className="grid grid-cols-3 gap-2 text-sm mb-3">
+              <div><dt className="text-xs text-gray-500">Visits</dt><dd className="font-medium">{loyalty.visits}</dd></div>
+              <div><dt className="text-xs text-gray-500">Total spend</dt><dd className="font-medium">{fmt(loyalty.spend)}</dd></div>
+              <div><dt className="text-xs text-gray-500">Last visit</dt><dd className="font-medium">{loyalty.lastVisit ? new Date(loyalty.lastVisit).toLocaleDateString() : '—'}</dd></div>
+            </dl>
+            {loyalty.enabled && <p className="text-xs text-gray-500 mb-2">Next: {loyalty.progressText}</p>}
+            {loyalty.rewards.length === 0 ? <p className="text-xs text-gray-400">No rewards yet</p> : (
+              <div className="overflow-y-auto max-h-40 space-y-1">
+                {loyalty.rewards.map(r => (
+                  <div key={r.code} className="flex items-center justify-between text-xs border-b border-gray-100 dark:border-gray-700 pb-1">
+                    <div>
+                      <p className="text-gray-700 dark:text-gray-300">{r.code} · {r.description}</p>
+                      <p className="text-gray-400">Earned {r.earnedAt ? new Date(r.earnedAt).toLocaleDateString() : '—'} · valid till {new Date(r.endDate).toLocaleDateString()}</p>
+                    </div>
+                    <span className={`px-1.5 py-0.5 rounded-full ${r.status === 'ACTIVE' ? 'bg-green-100 text-green-700' : r.status === 'USED' ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}`}>{r.status}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4">
           <h2 className="text-sm font-semibold mb-3">Ledger</h2>

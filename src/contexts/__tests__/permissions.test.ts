@@ -24,7 +24,7 @@ const ACTIONS = ['view', 'edit', 'delete'] as const;
 const EXPECTED_MODULES: PermissionModule[] = [
   'dashboard', 'sales', 'purchases', 'advance-bookings',
   'held', 'sale-history', 'purchase-history', 'returns', 'payments',
-  'products', 'print-labels', 'categories', 'brands', 'stock-adjustments',
+  'products', 'print-labels', 'categories', 'brands', 'stock-adjustments', 'stock-audits',
   'customers', 'suppliers',
   'employees', 'salary-slips', 'expenses', 'accounts', 'promotions',
   'reports', 'users', 'settings',

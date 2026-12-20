@@ -1,7 +1,7 @@
 import type { ElementType } from 'react';
 import {
     BarChart2, ShoppingCart, Package, Users, DollarSign, TrendingDown,
-    BookOpen, Wallet, AlertTriangle, Sun, Briefcase, Scale,
+    BookOpen, Wallet, AlertTriangle, Sun, Briefcase, Scale, Gift,
 } from 'lucide-react';
 
 /**
@@ -18,7 +18,7 @@ export type ReportId =
     | 'inventory' | 'inventory-variants' | 'stock-variants'
     | 'cost-above-sale-price' | 'stock-alert' | 'stock-negative' | 'stock-low'
     | 'customers' | 'suppliers' | 'customer-ledger' | 'supplier-ledger'
-    | 'expenses' | 'account-statement';
+    | 'expenses' | 'account-statement' | 'loyalty';
 
 export type ReportParam =
     | 'dates' | 'customer' | 'supplier' | 'account' | 'date'
@@ -93,6 +93,7 @@ export const REPORT_GROUPS: ReportGroup[] = [
         heading: 'Parties',
         reports: [
             { id: 'customers', label: 'Customer Balances', description: 'Outstanding receivables per customer', icon: Users, color: tint.accent, params: [], endpoint: '/reports/customer-balances' },
+            { id: 'loyalty', label: 'Loyalty Report', navLabel: 'Loyalty', description: 'Repeat customers, rewards issued & used, and discount given', icon: Gift, color: tint.positive, params: ['dates'], endpoint: '/reports/loyalty' },
             { id: 'suppliers', label: 'Supplier Balances', description: 'Outstanding payables per supplier', icon: TrendingDown, color: tint.caution, params: [], endpoint: '/reports/supplier-balances' },
             { id: 'customer-ledger', label: 'Customer Ledger', description: 'Full transaction ledger for a customer', icon: BookOpen, color: tint.accent, params: ['customer', 'dates'], endpoint: (id: number) => `/reports/customer-ledger/${id}` },
             { id: 'supplier-ledger', label: 'Supplier Ledger', description: 'Full transaction ledger for a supplier', icon: BookOpen, color: tint.neutral, params: ['supplier', 'dates'], endpoint: (id: number) => `/reports/supplier-ledger/${id}` },

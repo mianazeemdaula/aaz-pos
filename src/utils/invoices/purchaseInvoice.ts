@@ -51,6 +51,7 @@ export async function printPurchaseInvoice(data: PurchaseInvoiceData): Promise<b
         cashier: undefined,
         customer_name: data.supplier ? `Supplier: ${data.supplier.name}` : undefined,
         customer_phone: data.supplier?.phone || undefined,
+        show_discount: true,
         items: data.items.map(i => ({
             name: i.name,
             qty: i.qty,

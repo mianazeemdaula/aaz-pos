@@ -5,7 +5,7 @@ import {
     UserCheck, Receipt, TrendingDown, Wallet, BarChart3, Settings as SettingsIcon,
     ChevronDown, LogOut, User, Tag, Bookmark, RefreshCw, Gift, Pause,
     Sliders, CalendarCheck, Printer, KeyRound, Menu, X, Sun, Moon, Monitor,
-    Building2, ShieldCheck, Database, Sparkles, FileText, Ticket,
+    Building2, ShieldCheck, Database, Sparkles, FileText, Ticket, ClipboardCheck,
 } from 'lucide-react';
 
 import { useAuth, useGlobalSettings, useTheme } from '../../contexts';
@@ -53,6 +53,7 @@ export const NAV: NavEntry[] = [
             { label: 'Categories', icon: Tag, path: '/categories', perm: 'categories' },
             { label: 'Brands', icon: Bookmark, path: '/brands', perm: 'brands' },
             { label: 'Stock Adjustments', icon: Sliders, path: '/stock-adjustments', perm: 'stock-adjustments' },
+            { label: 'Stock Audits', icon: ClipboardCheck, path: '/stock-audits', perm: 'stock-audits' },
             { label: 'Print Labels', icon: Printer, path: '/print-labels', perm: 'print-labels' },
         ],
     },

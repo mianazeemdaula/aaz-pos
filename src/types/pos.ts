@@ -46,6 +46,61 @@ export interface Customer {
     newBalance?: number;
     active: boolean;
     createdAt?: string;
+    /** Bills with a positive total (list endpoint only) */
+    visits?: number;
+    totalSpend?: number;
+    lastVisit?: string | null;
+}
+
+export interface LoyaltyReward {
+    code: string;
+    description?: string | null;
+    endDate: string;
+    earnedAt?: string;
+    status?: 'ACTIVE' | 'USED' | 'EXPIRED';
+}
+
+/** Repeat-customer progress, from GET /customers/:id/loyalty */
+export interface CustomerLoyalty {
+    enabled: boolean;
+    mode: 'VISITS' | 'SPEND';
+    every: number;
+    visits: number;
+    spend: number;
+    lastVisit: string | null;
+    progress: number;
+    toNext: number;
+    nextReward: string;
+    progressText: string;
+    next?: LoyaltyNext;
+    rewards: LoyaltyReward[];
+}
+
+/** Progress in data form, so the receipt can word it in English or Urdu */
+export interface LoyaltyNext {
+    mode: 'VISITS' | 'SPEND';
+    toNext: number;
+    rewardType: 'PERCENTAGE' | 'FIXED_AMOUNT' | 'GIFT';
+    rewardValue: number;
+    giftName?: string;
+    giftQty: number;
+}
+
+/** What a sale earned toward loyalty, returned with the new sale */
+export interface SaleLoyalty {
+    reward: LoyaltyReward | null;
+    progressText: string;
+    next?: LoyaltyNext;
+}
+
+export interface LoyaltySummary {
+    rewardsIssued: number;
+    rewardsUsed: number;
+    discountGiven: number;
+    repeatCustomers: number;
+    repeatSales: number;
+    totalSales: number;
+    repeatShare: number;
 }
 
 export interface Supplier {
@@ -153,6 +208,8 @@ export interface SalePayment {
 
 export interface Sale {
     id: number;
+    /** Only on the response that created the sale */
+    loyalty?: SaleLoyalty | null;
     customerId?: number | null;
     customer?: Customer | null;
     userId?: number | null;
@@ -404,13 +461,47 @@ export interface StockMovement {
     id: number;
     productId: number;
     product?: { id: number; name: string };
-    type: 'PURCHASE' | 'SALE' | 'SALE_RETURN' | 'PURCHASE_RETURN' | 'ADJUSTMENT' | 'OPENING';
+    type: 'PURCHASE' | 'SALE' | 'SALE_RETURN' | 'PURCHASE_RETURN' | 'ADJUSTMENT' | 'OPENING' | 'STOCK_AUDIT';
     quantity: number;
     note?: string | null;
     reference?: string | null;
     referenceId?: number | null;
     accountId?: number | null;
+    user?: { id: number; name: string } | null;
     createdAt: string;
+}
+
+export interface StockAuditSummary {
+    totalItems: number;
+    countedItems: number;
+    varianceItems: number;
+    netVarianceQty: number;
+    netVarianceValue: number;
+}
+
+export interface StockAuditItem {
+    id: number;
+    productId: number;
+    product?: { id: number; name: string; totalStock: number; variants: { barcode: string; factor: number }[] };
+    systemQty: number;
+    countedQty: number | null;
+    unitCost: number;
+    note?: string | null;
+}
+
+export interface StockAudit {
+    id: number;
+    reference: string;
+    status: 'DRAFT' | 'COMPLETED' | 'CANCELLED';
+    note?: string | null;
+    categoryId?: number | null;
+    brandId?: number | null;
+    createdBy?: { id: number; name: string } | null;
+    completedBy?: { id: number; name: string } | null;
+    createdAt: string;
+    completedAt?: string | null;
+    summary?: StockAuditSummary;
+    items?: StockAuditItem[];
 }
 
 export interface CustomerLedgerEntry {

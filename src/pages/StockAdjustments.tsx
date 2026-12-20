@@ -66,6 +66,7 @@ export function StockAdjustments() {
                     <th className="px-4 py-2 text-right">Qty</th>
                     <th className="px-4 py-2">Reason</th>
                     <th className="px-4 py-2">Reference</th>
+                    <th className="px-4 py-2">By</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -79,6 +80,7 @@ export function StockAdjustments() {
                       <td className="px-4 py-2.5 text-right font-medium">{String(item.quantity ?? '—')}</td>
                       <td className="px-4 py-2.5 text-gray-500">{String(item.note ?? '—')}</td>
                       <td className="px-4 py-2.5 text-gray-500">{String((item.reference ?? '—'))}</td>
+                      <td className="px-4 py-2.5 text-gray-500">{item.user?.name ?? '—'}</td>
                     </tr>
                   ))}
                 </tbody>

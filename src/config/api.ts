@@ -61,6 +61,8 @@ export const API_ENDPOINTS = {
         ledger: (id: number) => `/customers/${id}/ledger`,
         payments: (id: number) => `/customers/${id}/payments`,
         allPayments: '/customers/payments',
+        loyalty: (id: number) => `/customers/${id}/loyalty`,
+        loyaltySummary: '/customers/loyalty/summary',
     },
     suppliers: {
         list: '/suppliers',
@@ -105,6 +107,13 @@ export const API_ENDPOINTS = {
     stockMovements: {
         list: '/stock-movements',
         adjustment: '/stock-movements/adjustment',
+    },
+    stockAudits: {
+        list: '/stock-audits',
+        detail: (id: number) => `/stock-audits/${id}`,
+        items: (id: number) => `/stock-audits/${id}/items`,
+        complete: (id: number) => `/stock-audits/${id}/complete`,
+        cancel: (id: number) => `/stock-audits/${id}/cancel`,
     },
     sales: {
         list: '/sales',

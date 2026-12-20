@@ -55,6 +55,7 @@ const CompanySettings = lazy(() => import('./pages/settings/CompanySettings').th
 const PrintSettings = lazy(() => import('./pages/settings/PrintSettings').then(m => ({ default: m.PrintSettings })));
 const ThermalSettings = lazy(() => import('./pages/settings/ThermalSettings').then(m => ({ default: m.ThermalSettings })));
 const FbrSettings = lazy(() => import('./pages/settings/FbrSettings').then(m => ({ default: m.FbrSettings })));
+const LoyaltySettings = lazy(() => import('./pages/settings/LoyaltySettings').then(m => ({ default: m.LoyaltySettings })));
 const SalesSettings = lazy(() => import('./pages/settings/SalesSettings').then(m => ({ default: m.SalesSettings })));
 const DatabaseSettings = lazy(() => import('./pages/settings/DatabaseSettings').then(m => ({ default: m.DatabaseSettings })));
 const UserPermissionsSettings = lazy(() => import('./pages/settings/UserPermissionsSettings').then(m => ({ default: m.UserPermissionsSettings })));
@@ -64,6 +65,8 @@ const Coupons = lazy(() => import('./pages/Coupons').then(m => ({ default: m.Cou
 const Promotions = lazy(() => import('./pages/Promotions').then(m => ({ default: m.Promotions })));
 const PromotionForm = lazy(() => import('./pages/PromotionForm').then(m => ({ default: m.PromotionForm })));
 const PromotionItems = lazy(() => import('./pages/PromotionItems').then(m => ({ default: m.PromotionItems })));
+const StockAudits = lazy(() => import('./pages/StockAudits').then(m => ({ default: m.StockAudits })));
+const StockAuditDetail = lazy(() => import('./pages/StockAudits').then(m => ({ default: m.StockAuditDetail })));
 const StockAdjustments = lazy(() => import('./pages/StockAdjustments').then(m => ({ default: m.StockAdjustments })));
 const AdvanceBookings = lazy(() => import('./pages/AdvanceBookings').then(m => ({ default: m.AdvanceBookings })));
 const Returns = lazy(() => import('./pages/Returns').then(m => ({ default: m.Returns })));
@@ -123,6 +126,8 @@ function App() {
                 <Route path="promotions/:id/edit" element={<ErrorBoundary><PromotionForm /></ErrorBoundary>} />
                 <Route path="promotions/:id/items" element={<ErrorBoundary><PromotionItems /></ErrorBoundary>} />
                 <Route path="stock-adjustments" element={<ErrorBoundary><StockAdjustments /></ErrorBoundary>} />
+                <Route path="stock-audits" element={<ErrorBoundary><StockAudits /></ErrorBoundary>} />
+                <Route path="stock-audits/:id" element={<ErrorBoundary><StockAuditDetail /></ErrorBoundary>} />
                 <Route path="advance-bookings" element={<ErrorBoundary><AdvanceBookings /></ErrorBoundary>} />
                 <Route path="returns" element={<ErrorBoundary><Returns /></ErrorBoundary>} />
                 <Route path="payments" element={<ErrorBoundary><Payments /></ErrorBoundary>} />
@@ -136,6 +141,7 @@ function App() {
                 <Route path="settings/thermal" element={<ErrorBoundary><ThermalSettings /></ErrorBoundary>} />
                 <Route path="settings/fbr" element={<ErrorBoundary><FbrSettings /></ErrorBoundary>} />
                 <Route path="settings/sales" element={<ErrorBoundary><SalesSettings /></ErrorBoundary>} />
+                <Route path="settings/loyalty" element={<ErrorBoundary><LoyaltySettings /></ErrorBoundary>} />
                 <Route path="settings/database" element={<ErrorBoundary><DatabaseSettings /></ErrorBoundary>} />
                 <Route path="settings/user-permissions" element={<ErrorBoundary><UserPermissionsSettings /></ErrorBoundary>} />
                 <Route path="admin" element={<Navigate to="/settings/company" replace />} />

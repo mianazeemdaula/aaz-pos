@@ -8,7 +8,7 @@ import type {
   PaginatedResponse, Account, Customer, Supplier, Category, Brand,
   Product, ProductVariant, Sale, Purchase,
   Employee, EmployeeAdvance, SalarySlip, Expense, RecurringExpense,
-  Package, Promotion, Coupon, CouponCheck, AdvanceBooking, StockMovement, HeldSale, HeldPurchase,
+  Package, Promotion, Coupon, CouponCheck, AdvanceBooking, StockMovement, StockAudit, CustomerLoyalty, LoyaltySummary, HeldSale, HeldPurchase,
   DashboardStats, User, CustomerLedgerEntry, SupplierLedgerEntry,
   CustomerPayment, SupplierPayment, TaxSchedule,
 } from '../types/pos';
@@ -44,6 +44,8 @@ export const customerService = {
   getPayments: (id: number, params?: object) => apiClient.get<PaginatedResponse<CustomerPayment>>(API_ENDPOINTS.customers.payments(id), { params }),
   getAllPayments: (params?: object) => apiClient.get<PaginatedResponse<CustomerPayment>>(API_ENDPOINTS.customers.allPayments, { params }),
   createPayment: (id: number, data: object) => apiClient.post<CustomerPayment>(API_ENDPOINTS.customers.payments(id), data),
+  loyalty: (id: number) => apiClient.get<CustomerLoyalty>(API_ENDPOINTS.customers.loyalty(id)),
+  loyaltySummary: (params?: { from?: string; to?: string }) => apiClient.get<LoyaltySummary>(API_ENDPOINTS.customers.loyaltySummary, { params }),
 };
 
 // ---- Suppliers ----
@@ -136,6 +138,17 @@ export const stockMovementService = {
   list: (params?: object) => apiClient.get<PaginatedResponse<StockMovement>>(API_ENDPOINTS.stockMovements.list, { params }),
   adjust: (data: { productId: number; quantity: number; note?: string; accountId?: number }) =>
     apiClient.post<StockMovement>(API_ENDPOINTS.stockMovements.adjustment, data),
+};
+
+export const stockAuditService = {
+  list: (params?: object) => apiClient.get<PaginatedResponse<StockAudit>>(API_ENDPOINTS.stockAudits.list, { params }),
+  get: (id: number) => apiClient.get<StockAudit>(API_ENDPOINTS.stockAudits.detail(id)),
+  create: (data: { note?: string; categoryId?: number; brandId?: number }) =>
+    apiClient.post<StockAudit>(API_ENDPOINTS.stockAudits.list, data),
+  saveCounts: (id: number, items: { productId: number; countedQty: number | null; note?: string }[]) =>
+    apiClient.patch(API_ENDPOINTS.stockAudits.items(id), { items }),
+  complete: (id: number) => apiClient.post(API_ENDPOINTS.stockAudits.complete(id)),
+  cancel: (id: number) => apiClient.post(API_ENDPOINTS.stockAudits.cancel(id)),
 };
 
 // ---- Sales ----

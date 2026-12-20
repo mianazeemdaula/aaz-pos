@@ -1,600 +1,542 @@
-import { useState, useEffect } from 'react';
-import { AppLogo, APP_NAME } from '../components/ui/AppLogo';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
-    ShoppingBag,
-    BarChart3,
-    Package,
-    Users,
-    Shield,
-    ArrowRight,
-    Star,
-    CheckCircle2,
-    Menu,
-    X,
-    Layers,
-    CreditCard,
-    Calendar,
-    QrCode,
-    Settings,
-    Percent,
-    Tags,
-    Truck,
-    Store,
-    Shirt,
-    Smartphone,
-    Plus,
-    Sparkles,
-    Gem,
-    Cake,
-    Wrench,
-    BookOpen,
-    Armchair,
-    Cog,
-    Phone,
-    Mail,
-    Globe
+    ArrowRight, Check, ChevronDown, Menu, X, ScanLine, Boxes, BookOpenCheck, ReceiptText, WifiOff,
+    Languages, ShieldCheck, Printer, Users, BarChart3, Gift, ClipboardCheck, CalendarClock, Undo2,
+    Ticket, Wallet, Store, Shirt, Smartphone, Pill, Sparkles, Gem, Cake, Wrench, BookOpen, Armchair,
+    Cog, Footprints, Phone, Mail, Globe,
 } from 'lucide-react';
+import { AppLogo, APP_NAME } from '../components/ui/AppLogo';
 
-const features = [
-    { icon: ShoppingBag, title: 'Sales & Billing Management', desc: 'Lightning-fast billing, instant checkout, thermal printing, split payments, and hold/resume bills.' },
-    { icon: Truck, title: 'Purchase & Supplier Management', desc: 'Track inventory supply records, manage purchase returns, invoices, and supplier history.' },
-    { icon: Package, title: 'Smart Inventory & Stock Control', desc: 'Real-time stock tracking, variants management, low-stock alerts, and warehouse movements.' },
-    { icon: Tags, title: 'Products, Categories & Brands Management', desc: 'Organize items systematically with dedicated category filters and brand tracking.' },
-    { icon: Layers, title: 'Product Packages / Bundles', desc: 'Group items together into custom promotional packages, bundle deals, and combo offers.' },
-    { icon: Users, title: 'Customer & Supplier Records (Ledgers)', desc: 'Complete transaction history logs, credit limits, account ledgers, and statement reports.' },
-    { icon: CreditCard, title: 'Payment Tracking & Due Management', desc: 'Manage cash flow, split payment distributions, customer credit limits, and due recovery reminders.' },
-    { icon: Calendar, title: 'Advance Booking System', desc: 'Schedule pre-orders, manage advance customer deposits, and book orders ahead of time.' },
-    { icon: QrCode, title: 'QR Code / Barcode Printing (Products & Reports)', desc: 'Print barcode labels for products, generate QR codes on tax invoices, and export report barcodes.' },
-    { icon: Users, title: 'Employee Management & Payroll System', desc: 'Manage employee profiles, record advance payments, and automate monthly salary slips.' },
-    { icon: BarChart3, title: 'Advanced Reports & Business Analytics', desc: 'Analyze sales statistics, net profit margins, top-selling items, and customer activity patterns.' },
-    { icon: Shield, title: 'Multi-User Access & Role Management', desc: 'Control permissions for admins, managers, cashiers, and workers with detailed activity audits.' },
-    { icon: Settings, title: 'Complete Admin Panel & System Settings', desc: 'Configure system defaults, business receipts, invoice formats, tax settings, and system backup.' },
-    { icon: Percent, title: 'Promotions, Discounts & Offers Management', desc: 'Run promotional discount campaigns, offer tier discounts, and create special coupon rules.' },
+const WHATSAPP = 'https://wa.me/923007395147';
+const DEMO_LINK = `${WHATSAPP}?text=${encodeURIComponent('Hi, I would like a demo of Aazify POS.')}`;
+
+const NAV = [
+    { href: '#features', label: 'Features' },
+    { href: '#businesses', label: 'Who it’s for' },
+    { href: '#pricing', label: 'Pricing' },
+    { href: '#faq', label: 'FAQ' },
 ];
 
-const businessTypes = [
-    { name: 'General Stores & Marts', icon: Store },
-    { name: 'Garments & Clothing Stores', icon: Shirt },
-    { name: 'Electronics & Mobile Shops', icon: Smartphone },
-    { name: 'Pharmacy & Medical Stores', icon: Plus },
-    { name: 'Cosmetics & Beauty Shops', icon: Sparkles },
-    { name: 'Shoe Stores', icon: ShoppingBag },
-    { name: 'Jewelry Shops', icon: Gem },
-    { name: 'Bakeries & Sweet Shops', icon: Cake },
-    { name: 'Sanitary & Hardware Stores', icon: Wrench },
-    { name: 'Book Shops & Stationery Stores', icon: BookOpen },
-    { name: 'Furniture Shops', icon: Armchair },
-    { name: 'Spare Parts Shops', icon: Cog },
+/** Three jobs a shop does every day; each pillar lists what the app really does for it. */
+const PILLARS = [
+    {
+        icon: ScanLine,
+        title: 'Sell faster at the counter',
+        desc: 'A till built for queues: scan, take payment and print in seconds.',
+        points: ['Barcode scanning with pack sizes', 'Split payments: cash, card, wallets', 'Hold and resume bills', 'Returns and exchanges'],
+    },
+    {
+        icon: Boxes,
+        title: 'Know your stock',
+        desc: 'Every sale, purchase and return moves stock, and you can see why.',
+        points: ['Variants, brands and categories', 'Low and negative stock alerts', 'Physical stock counts with variance', 'Barcode label printing'],
+    },
+    {
+        icon: BookOpenCheck,
+        title: 'Keep the books straight',
+        desc: 'Credit, payments and expenses land in the right ledger automatically.',
+        points: ['Customer and supplier ledgers', 'Credit limits and due recovery', 'Expenses, accounts and transfers', 'Daily, sales and profit reports'],
+    },
 ];
 
-export function Home() {
-    const navigate = useNavigate();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [showWhatsApp, setShowWhatsApp] = useState(false);
+const EXTRAS = [
+    { icon: ShieldCheck, title: 'FBR integration', desc: 'Fiscal invoice numbers and QR codes on every bill.' },
+    { icon: Languages, title: 'Urdu & English receipts', desc: 'Print each bill in the language your customers read.' },
+    { icon: Gift, title: 'Loyalty rewards', desc: 'Reward repeat customers every N visits or rupees spent.' },
+    { icon: Ticket, title: 'Coupons & promotions', desc: 'Discount codes, bundle offers and lucky draws.' },
+    { icon: CalendarClock, title: 'Advance bookings', desc: 'Take deposits on orders and deliver later.' },
+    { icon: Users, title: 'Staff & permissions', desc: 'Roles for owners, managers and cashiers, plus payroll.' },
+    { icon: ClipboardCheck, title: 'Stock audits', desc: 'Count shelves, review variances, post them in one step.' },
+    { icon: Undo2, title: 'Purchase returns', desc: 'Send stock back to suppliers with the ledger updated.' },
+    { icon: BarChart3, title: 'PDF reports', desc: 'Sales, stock, balances and loyalty, ready to print.' },
+];
 
-    useEffect(() => {
-        document.title = "Aazify POS - Advanced Point of Sale & Inventory Management System";
-        const handleScroll = () => {
-            if (window.scrollY > 100) {
-                setShowWhatsApp(true);
-            } else {
-                setShowWhatsApp(false);
-            }
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+const BUSINESSES = [
+    { name: 'General stores & marts', icon: Store },
+    { name: 'Pharmacies', icon: Pill },
+    { name: 'Garments & boutiques', icon: Shirt },
+    { name: 'Mobile & electronics', icon: Smartphone },
+    { name: 'Cosmetics & beauty', icon: Sparkles },
+    { name: 'Shoe stores', icon: Footprints },
+    { name: 'Jewellers', icon: Gem },
+    { name: 'Bakeries & sweets', icon: Cake },
+    { name: 'Hardware & sanitary', icon: Wrench },
+    { name: 'Books & stationery', icon: BookOpen },
+    { name: 'Furniture', icon: Armchair },
+    { name: 'Spare parts', icon: Cog },
+];
+
+/** The one plan: a one-time license per branch, plus an optional yearly support & updates fee. */
+const PLAN = {
+    price: '35,000',
+    period: 'one-time, per branch',
+    support: 'Support & updates: Rs 10,000 / year',
+    desc: 'Runs on your shop’s own computer. No internet needed to sell.',
+    features: [
+        'Single branch deployment',
+        'Local database, works without internet',
+        'Thermal receipt & invoice printing',
+        'Sales & inventory tracking',
+        'Customer & supplier ledgers',
+        'Lifetime software usage license',
+    ],
+};
+
+const FAQS = [
+    {
+        q: 'Does it work without internet?',
+        a: 'Yes. Aazify POS runs entirely on your shop’s computer, so billing never stops when the connection does.',
+    },
+    {
+        q: 'Is it FBR compliant?',
+        a: 'Aazify POS connects to the FBR fiscal gateway and prints the FBR invoice number and QR code on each receipt.',
+    },
+    {
+        q: 'What hardware do I need?',
+        a: 'A Windows computer, a 58mm or 80mm thermal receipt printer and a barcode scanner.',
+    },
+    {
+        q: 'Can my staff use it with limited access?',
+        a: 'Yes. Give each user a role and choose exactly which screens they can view, edit or delete.',
+    },
+    {
+        q: 'How is my data backed up?',
+        a: 'You can take a full database backup from Settings at any time and keep a copy on a USB drive or another computer.',
+    },
+    {
+        q: 'How do I get started?',
+        a: 'Message us on WhatsApp. We will show you a live demo, install the software and help set up your products.',
+    },
+];
+
+const SOCIALS = [
+    { label: 'Facebook', href: 'https://www.facebook.com/aazify', path: 'M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z' },
+    { label: 'Instagram', href: 'https://www.instagram.com/aazify_', path: 'M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3V7a3 3 0 0 0-3-3H7zm5 3.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zm5.5-4a1 1 0 1 1 0 2 1 1 0 0 1 0-2z' },
+    { label: 'YouTube', href: 'https://www.youtube.com/@aazify.official', path: 'M23.498 6.163a3.003 3.003 0 0 0-2.11-2.108C19.53 3.5 12 3.5 12 3.5s-7.53 0-9.388.555A3.003 3.003 0 0 0 .502 6.163C0 8.07 0 12 0 12s0 3.93.502 5.837a3.003 3.003 0 0 0 2.11 2.108C4.47 20.5 12 20.5 12 20.5s7.53 0 9.388-.555a3.003 3.003 0 0 0 2.11-2.108C24 15.93 24 12 24 12s0-3.93-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z' },
+    { label: 'TikTok', href: 'https://www.tiktok.com/@aazify', path: 'M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z' },
+    { label: 'Pinterest', href: 'https://www.pinterest.com/aazifycom/', path: 'M12 2C6.48 2 2 6.48 2 12c0 4.24 2.64 7.86 6.36 9.32-.09-.79-.17-2 .03-2.86l1.24-5.25s-.32-.63-.32-1.57c0-1.47.85-2.57 1.92-2.57.9 0 1.34.68 1.34 1.49 0 .91-.58 2.27-.88 3.53-.25 1.05.53 1.91 1.57 1.91 1.88 0 3.33-1.98 3.33-4.85 0-2.53-1.82-4.3-4.42-4.3-3.01 0-4.78 2.26-4.78 4.6 0 .91.35 1.89.79 2.42.09.1.1.2.07.3l-.29 1.2c-.05.19-.15.23-.35.14-1.31-.61-2.13-2.53-2.13-4.07 0-3.31 2.41-6.36 6.94-6.36 3.64 0 6.48 2.6 6.48 6.07 0 3.62-2.28 6.54-5.45 6.54-1.06 0-2.07-.55-2.41-1.21l-.66 2.5c-.24.91-.88 2.05-1.31 2.75.99.3 2.03.47 3.12.47 5.52 0 10-4.48 10-10S17.52 2 12 2z' },
+];
+
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
+const btnPrimary = `inline-flex items-center justify-center gap-2 rounded-lg bg-primary-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-700 ${focusRing}`;
+const btnSecondary = `inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-slate-400 hover:bg-slate-50 ${focusRing}`;
+
+function SectionHeading({ eyebrow, title, desc }: { eyebrow: string; title: string; desc?: string }) {
+    return (
+        <div className="mx-auto max-w-2xl text-center">
+            <p className="text-sm font-semibold text-primary-600">{eyebrow}</p>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">{title}</h2>
+            {desc && <p className="mt-4 text-base leading-relaxed text-slate-600">{desc}</p>}
+        </div>
+    );
+}
+
+/** A drawn (not screenshotted) till, so the hero shows the product without a stale image. */
+function TillPreview() {
+    const lines = [
+        ['Lemon Max Liquid 475ml', 2, 285],
+        ['Pepsi 1.5L', 3, 180],
+        ['Dettol Soap 115g', 4, 120],
+        ['Nestlé Milkpak 1L', 2, 310],
+    ] as const;
+    const subtotal = lines.reduce((s, [, q, p]) => s + q * p, 0);
+    const discount = Math.round(subtotal * 0.1);
+    const fmt = (n: number) => n.toLocaleString('en-PK');
 
     return (
-        <div className="min-h-screen bg-linear-to-br from-slate-50 via-white to-teal-50/30 text-slate-800 overflow-x-clip">
-            {/* Animated background elements */}
-            <div className="fixed inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute -top-40 -right-40 w-96 h-96 bg-primary-500/5 rounded-full blur-3xl animate-pulse" />
-                <div className="absolute top-1/3 -left-20 w-72 h-72 bg-blue-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }} />
-                <div className="absolute bottom-20 right-1/4 w-80 h-80 bg-purple-500/5 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '4s' }} />
-            </div>
-
-            {/* Navigation Header */}
-            <header className="sticky top-0 z-50 w-full bg-linear-to-r from-primary-700 to-primary-800 text-white shadow-md border-b border-primary-900/10">
-                <nav className="flex items-center justify-between px-6 sm:px-12 py-4 max-w-7xl mx-auto">
-                    <div className="flex items-center gap-2.5">
-                        <AppLogo size={30} />
-                        <span className="text-xl font-bold tracking-tight text-white">{APP_NAME}</span>
-                    </div>
-
-                    {/* Header Menu Links */}
-                    <div className="hidden md:flex items-center gap-8">
-                        <a href="#" className="text-sm font-semibold text-white hover:text-white/80 transition-colors">Home</a>
-                        <a href="#features" className="text-sm font-semibold text-white/80 hover:text-white transition-colors">Features</a>
-                        <a href="#businesses" className="text-sm font-semibold text-white/80 hover:text-white transition-colors">Businesses</a>
-                        <a href="#pricing" className="text-sm font-semibold text-white/80 hover:text-white transition-colors">Pricing</a>
-                        <a href="#testimonials" className="text-sm font-semibold text-white/80 hover:text-white transition-colors">Testimonials</a>
-                        <a href="#contact" className="text-sm font-semibold text-white/80 hover:text-white transition-colors">Contact</a>
-                    </div>
-
-                    {/* Desktop Actions */}
-                    <div className="hidden md:flex items-center gap-3">
-                        <button onClick={() => navigate('/login')}
-                            className="px-5 py-2.5 text-sm font-medium rounded-xl text-white bg-white/10 hover:bg-white/20 border border-white/25 hover:border-white/35 transition-all duration-300">
-                            Sign In
-                        </button>
-                        <button onClick={() => navigate('/login')}
-                            className="px-5 py-2.5 text-sm font-medium rounded-xl text-primary-800 bg-white hover:bg-slate-100 shadow-md hover:shadow-lg transition-all duration-300">
-                            Get Started
-                        </button>
-                    </div>
-
-                    {/* Hamburger Button for Mobile */}
-                    <button
-                        onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        className="md:hidden p-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 transition-all duration-300"
-                        aria-label="Toggle menu"
-                    >
-                        {isMenuOpen ? <X size={20} /> : <Menu size={20} />}
-                    </button>
-                </nav>
-            </header>
-
-            {/* Mobile Navigation Drawer */}
-            <div className={`fixed inset-0 z-50 md:hidden transition-all duration-300 ease-in-out ${isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'}`}>
-                {/* Backdrop overlay */}
-                <div
-                    onClick={() => setIsMenuOpen(false)}
-                    className="absolute inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity duration-300"
-                />
-
-                {/* Drawer Container */}
-                <div className={`absolute top-0 right-0 h-full w-80 max-w-[85vw] bg-white text-slate-800 shadow-2xl p-6 flex flex-col justify-between transform transition-transform duration-300 ease-in-out ${isMenuOpen ? 'translate-x-0' : 'translate-x-full'}`}>
-                    <div className="space-y-8">
-                        {/* Drawer Header */}
-                        <div className="flex items-center justify-between border-b border-slate-100 pb-5">
-                            <div className="flex items-center gap-2">
-                                <div className="w-8 h-8 rounded-lg bg-linear-to-br from-primary-500 to-primary-700 flex items-center justify-center">
-                                    <ShoppingBag size={16} className="text-white" />
-                                </div>
-                                <span className="font-bold text-slate-900 text-base">Aazify POS</span>
-                            </div>
-                            <button
-                                onClick={() => setIsMenuOpen(false)}
-                                className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 transition-colors"
-                            >
-                                <X size={18} />
-                            </button>
+        <div aria-hidden="true" className="relative">
+            <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
+                <div className="flex items-center gap-1.5 border-b border-slate-200 bg-slate-50 px-4 py-2.5">
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+                    <span className="ml-3 text-xs font-medium text-slate-500">New sale · Counter 1</span>
+                </div>
+                <div className="grid grid-cols-5">
+                    <div className="col-span-3 border-r border-slate-100 p-4">
+                        <div className="mb-3 flex items-center gap-2 rounded-md border border-primary-200 bg-primary-50/50 px-3 py-2 text-xs text-slate-400">
+                            <ScanLine size={14} className="text-primary-600" /> Scan or type a barcode…
                         </div>
-
-                        {/* Drawer Navigation Links */}
-                        <nav className="flex flex-col gap-5">
-                            <a
-                                href="#"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="text-base font-semibold text-slate-600 hover:text-primary-600 transition-colors"
-                            >
-                                Home
-                            </a>
-                            <a
-                                href="#features"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="text-base font-semibold text-slate-600 hover:text-primary-600 transition-colors"
-                            >
-                                Features
-                            </a>
-                            <a
-                                href="#businesses"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="text-base font-semibold text-slate-600 hover:text-primary-600 transition-colors"
-                            >
-                                Businesses
-                            </a>
-                            <a
-                                href="#pricing"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="text-base font-semibold text-slate-600 hover:text-primary-600 transition-colors"
-                            >
-                                Pricing
-                            </a>
-                            <a
-                                href="#testimonials"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="text-base font-semibold text-slate-600 hover:text-primary-600 transition-colors"
-                            >
-                                Testimonials
-                            </a>
-                            <a
-                                href="#contact"
-                                onClick={() => setIsMenuOpen(false)}
-                                className="text-base font-semibold text-slate-600 hover:text-primary-600 transition-colors"
-                            >
-                                Contact
-                            </a>
-                        </nav>
+                        <ul className="divide-y divide-slate-100 text-xs">
+                            {lines.map(([name, qty, price]) => (
+                                <li key={name} className="flex items-center justify-between py-2">
+                                    <span className="truncate pr-2 font-medium text-slate-700">{name}</span>
+                                    <span className="shrink-0 tabular-nums text-slate-500">{qty} × {price}</span>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
-
-                    {/* Drawer Bottom Actions */}
-                    <div className="border-t border-slate-100 pt-6 space-y-3">
-                        <button
-                            onClick={() => { setIsMenuOpen(false); navigate('/login'); }}
-                            className="w-full py-3 text-sm font-semibold rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 text-center transition-all duration-200"
-                        >
-                            Sign In
-                        </button>
-                        <button
-                            onClick={() => { setIsMenuOpen(false); navigate('/login'); }}
-                            className="w-full py-3 text-sm font-semibold rounded-xl text-white bg-linear-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 text-center transition-all duration-200 shadow-md shadow-primary-600/10"
-                        >
-                            Get Started
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            {/* Hero Section */}
-            <section className="relative z-10 px-6 sm:px-12 pt-14 pb-12 max-w-7xl mx-auto">
-                <div className="text-center max-w-4xl mx-auto">
-                    <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-500/10 border border-primary-500/20 text-primary-700 text-xs font-medium mb-8 animate-fade-in">
-                        <Star size={12} className="fill-primary-600 text-primary-600" />
-                        Complete Business Management Solution
-                    </div>
-                    <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold leading-tight mb-6 animate-slide-up">
-                        <span className="bg-linear-to-r from-slate-900 via-slate-800 to-slate-700 bg-clip-text text-transparent">
-                            Modern POS for{' '}
-                        </span>
-                        <br />
-                        <span className="bg-linear-to-r from-primary-600 via-primary-500 to-blue-600 bg-clip-text text-transparent">
-                            Smart Businesses
-                        </span>
-                    </h1>
-                    <p className="text-lg sm:text-xl text-slate-600 max-w-2xl mx-auto mb-10 leading-relaxed animate-slide-up" style={{ animationDelay: '0.15s' }}>
-                        A complete point-of-sale system with inventory management, customer tracking, employee payroll, FBR tax compliance, and powerful analytics — all in one platform.
-                    </p>
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-up" style={{ animationDelay: '0.3s' }}>
-                        <button onClick={() => navigate('/login')}
-                            className="group flex items-center gap-2 px-8 py-3.5 text-base font-semibold rounded-xl text-white bg-linear-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 shadow-lg shadow-primary-600/20 hover:shadow-xl hover:shadow-primary-600/30 transition-all duration-300 hover:scale-105">
-                            Start Using Now
-                            <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
-                        </button>
-                        <a href="#features"
-                            className="px-8 py-3.5 text-base font-medium rounded-xl text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 hover:border-slate-300 transition-all duration-300 hover:scale-105">
-                            Explore Features
-                        </a>
-                    </div>
-                </div>
-            </section>
-
-            {/* Features Grid */}
-            <section id="features" className="relative z-10 px-6 sm:px-12 pt-16 pb-12 max-w-7xl mx-auto">
-                <div className="text-center mb-8">
-                    <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Everything You Need</h2>
-                    <p className="text-slate-500 max-w-xl mx-auto">A comprehensive suite of tools designed for retail, wholesale, and cold storage businesses.</p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {features.map((f, i) => (
-                        <div key={i}
-                            className="group flex items-start gap-3.5 p-4 rounded-2xl bg-white border border-slate-200/80 hover:border-slate-300 hover:bg-slate-50/30 shadow-2xs hover:shadow-sm transition-all duration-300"
-                            style={{ animationDelay: `${i * 0.05}s` }}>
-                            <div className="w-10 h-10 rounded-xl bg-linear-to-br from-primary-50 to-primary-100 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
-                                <f.icon size={18} className="text-primary-600" />
-                            </div>
-                            <div className="min-w-0">
-                                <h3 className="text-sm font-semibold text-slate-800 group-hover:text-primary-700 transition-colors duration-300 leading-tight">{f.title}</h3>
-                                <p className="text-xs text-slate-500 leading-relaxed mt-1">{f.desc}</p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-
-            {/* Business Types Section */}
-            <section id="businesses" className="relative z-10 px-6 sm:px-12 pt-16 pb-12 max-w-7xl mx-auto border-t border-slate-200/60">
-                <div className="text-center mb-10">
-                    <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Perfect POS for All Types of Businesses</h2>
-                    <p className="text-primary-700 max-w-xl mx-auto font-bold uppercase tracking-wider text-xs bg-primary-50 px-4 py-1.5 rounded-full inline-block">
-                        Made for Every Shop & Business!
-                    </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
-                    {businessTypes.map((b, i) => (
-                        <div key={i} className="group p-5 rounded-2xl border border-primary-700/20 bg-linear-to-br from-primary-600 to-primary-700 shadow-sm hover:shadow-md hover:from-primary-700 hover:to-primary-800 hover:-translate-y-1 transition-all duration-300 flex items-center gap-4">
-                            <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shrink-0 group-hover:scale-110 group-hover:bg-white/20 transition-all duration-300 shadow-2xs">
-                                <b.icon size={20} className="text-primary-600 group-hover:text-white transition-colors duration-300" />
-                            </div>
-                            <span className="text-sm font-bold text-white tracking-wide">{b.name}</span>
-                        </div>
-                    ))}
-                </div>
-                <div className="text-center mt-10">
-                    <span className="text-xs font-bold text-slate-500 bg-slate-100/80 border border-slate-200/50 rounded-full py-2.5 px-6 inline-block shadow-2xs">
-                        And Much More...
-                    </span>
-                </div>
-            </section>
-
-
-            {/* Pricing Section */}
-            <section id="pricing" className="relative z-10 px-6 sm:px-12 pt-16 pb-12 max-w-7xl mx-auto border-t border-slate-200/60">
-                <div className="text-center mb-10">
-                    <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Simple, Transparent Pricing</h2>
-                    <p className="text-slate-500 max-w-xl mx-auto">Choose the perfect version for your business model. No hidden charges.</p>
-                </div>
-                <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
-                    {[
-                        {
-                            name: 'Offline Version',
-                            price: '35,000 PKR',
-                            period: '/ per single branch',
-                            renewal: 'Each year renewal: 10,000 PKR',
-                            desc: 'Best for local shops and stores requiring an independent, internet-free solution.',
-                            features: [
-                                'Single Branch Deployment',
-                                'Offline Local Database (No Internet Required)',
-                                'Thermal Receipt & Invoice Printing',
-                                'Standard Sales & Inventory Tracking',
-                                'Customer & Supplier Ledgers',
-                                'Lifetime Software Usage License'
-                            ],
-                            popular: false
-                        },
-                        {
-                            name: 'Online Version',
-                            price: '50,000 PKR',
-                            period: '/ per year',
-                            renewal: 'Each year renewal: 10,000 PKR',
-                            desc: 'Perfect for businesses needing cloud connectivity, automated backups, and multi-device access.',
-                            features: [
-                                'Single Shop Cloud Access',
-                                'Real-time Online Syncing',
-                                'Multi-device Dashboard View',
-                                'FBR Tax Compliance Integration',
-                                'Automated Secure Cloud Backups',
-                                'Priority Remote Technical Support'
-                            ],
-                            popular: true
-                        },
-                    ].map((p, i) => (
-                        <div key={i} className={`relative rounded-3xl p-8 border ${p.popular ? 'border-primary-500 shadow-md ring-1 ring-primary-500/25 bg-white' : 'border-slate-200/80 bg-white/60 shadow-xs'} transition-all duration-300 hover:scale-102 flex flex-col justify-between`}>
-                            <div>
-                                {p.popular && (
-                                    <span className="absolute -top-4 left-1/2 -translate-x-1/2 px-3.5 py-1 bg-primary-600 text-white text-xs font-semibold rounded-full tracking-wider uppercase">
-                                        Recommended
-                                    </span>
-                                )}
-                                <h3 className="text-xl font-bold text-slate-900 mb-2">{p.name}</h3>
-                                <p className="text-sm text-slate-500 mb-6">{p.desc}</p>
-                                <div className="flex flex-col gap-1 mb-6">
-                                    <div className="flex items-baseline gap-1">
-                                        <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">{p.price}</span>
-                                        <span className="text-slate-500 text-sm font-medium">{p.period}</span>
-                                    </div>
-                                    <span className="text-xs font-semibold text-primary-700 bg-primary-50 px-2.5 py-1 rounded-md self-start mt-1">{p.renewal}</span>
-                                </div>
-                                <button onClick={() => navigate('/login')}
-                                    className={`w-full py-3 px-4 rounded-xl font-semibold text-sm transition-all duration-300 ${p.popular ? 'bg-primary-600 text-white hover:bg-primary-700 shadow-md shadow-primary-600/10' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}>
-                                    Get Started
-                                </button>
-                                <div className="mt-8 pt-8 border-t border-slate-100">
-                                    <p className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-4">What's Included</p>
-                                    <ul className="space-y-3">
-                                        {p.features.map((feat, fi) => (
-                                            <li key={fi} className="flex items-center gap-2.5">
-                                                <CheckCircle2 size={16} className="text-primary-600 shrink-0" />
-                                                <span className="text-sm text-slate-600">{feat}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            {/* Testimonials Section */}
-            <section id="testimonials" className="relative z-10 px-6 sm:px-12 pt-16 pb-12 max-w-7xl mx-auto border-t border-slate-200/60">
-                <div className="text-center mb-10">
-                    <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">Trusted by Store Owners</h2>
-                    <p className="text-slate-500 max-w-xl mx-auto">See how businesses across Pakistan are streamlining their daily sales operations.</p>
-                </div>
-                <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                    {[
-                        { name: 'Muhammad Ali', role: 'General Store Owner (Lahore)', text: 'Aazify POS has simplified our sales. The FBR invoicing works seamlessly and barcode tracking is lightning-fast.', stars: 5 },
-                        { name: 'Ayesha Khan', role: 'Boutique Manager (Karachi)', text: 'We love the customer ledger feature. Managing credit accounts and payments is no longer a headache for our staff.', stars: 5 },
-                        { name: 'Zeeshan Ahmed', role: 'Cold Store Director (Multan)', text: 'The multi-warehouse inventory management is exactly what we needed. Highly reliable desktop application.', stars: 5 },
-                    ].map((t, i) => (
-                        <div key={i} className="p-8 rounded-2xl border border-slate-200/80 bg-white/70 shadow-xs hover:shadow-md transition-all duration-300">
-                            <div className="flex gap-1 mb-4">
-                                {[...Array(t.stars)].map((_, si) => (
-                                    <Star key={si} size={16} className="fill-amber-400 text-amber-400" />
-                                ))}
-                            </div>
-                            <p className="text-slate-600 text-sm italic mb-6">"{t.text}"</p>
-                            <div>
-                                <h4 className="text-sm font-bold text-slate-900">{t.name}</h4>
-                                <p className="text-xs text-slate-500">{t.role}</p>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-            </section>
-
-            {/* CTA / Contact Section */}
-            <section id="contact" className="relative z-10 px-6 sm:px-12 pt-16 pb-12 max-w-7xl mx-auto">
-                <div className="relative rounded-3xl overflow-hidden shadow-2xl">
-                    <div className="absolute inset-0 bg-linear-to-r from-primary-800 to-primary-900" />
-                    <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_45%)]" />
-                    <div className="absolute -bottom-16 -left-16 w-64 h-64 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
-                    <div className="relative p-12 sm:p-16 text-center backdrop-blur-xs">
-                        <span className="inline-block px-4 py-1.5 mb-6 text-xs font-semibold tracking-wider text-teal-300 uppercase bg-teal-500/10 rounded-full border border-teal-500/20">
-                            Upgrade Your Operations
-                        </span>
-                        <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-6 tracking-tight">
-                            Ready to Transform Your Business?
-                        </h2>
-                        <p className="text-emerald-100/90 max-w-xl mx-auto mb-10 text-base sm:text-lg leading-relaxed">
-                            Set up your complete POS system in minutes. Secure your data, automate your billing, and get live reporting from anywhere.
+                    <div className="col-span-2 flex flex-col p-4 text-xs">
+                        <p className="font-semibold text-slate-800">Ahmed Traders</p>
+                        <p className="mt-0.5 flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+                            <Gift size={11} /> Reward applied
                         </p>
-                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                            <button onClick={() => navigate('/login')}
-                                className="group w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 text-base font-semibold rounded-xl text-primary-900 bg-white hover:bg-slate-50 shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-103 cursor-pointer">
-                                Launch POS System
-                                <ArrowRight size={18} className="transition-transform group-hover:translate-x-1 text-primary-900" />
-                            </button>
-                            <a href="mailto:contact@aazify.com"
-                                className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 text-base font-medium rounded-xl text-white bg-white/10 hover:bg-white/15 border border-white/25 hover:border-white/40 transition-all duration-300 hover:scale-103">
-                                Contact Support
-                            </a>
+                        <dl className="mt-4 space-y-1.5 tabular-nums">
+                            <div className="flex justify-between text-slate-500"><dt>Subtotal</dt><dd>{fmt(subtotal)}</dd></div>
+                            <div className="flex justify-between text-emerald-700"><dt>Loyalty 10%</dt><dd>−{fmt(discount)}</dd></div>
+                        </dl>
+                        <div className="mt-auto border-t border-slate-100 pt-3">
+                            <p className="text-[11px] text-slate-500">Total payable</p>
+                            <p className="text-xl font-bold tabular-nums text-slate-900">Rs {fmt(subtotal - discount)}</p>
+                            <div className="mt-2 rounded-md bg-primary-600 py-1.5 text-center text-[11px] font-semibold text-white">Save & print</div>
                         </div>
                     </div>
                 </div>
-            </section>
-
-            {/* Professional Footer Section */}
-            <footer className="relative z-10 w-full bg-slate-50 border-t border-slate-200 mt-12">
-                <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mb-10">
-                        {/* Column 1: Brand */}
-                        <div className="space-y-6">
-                            <div className="flex items-center gap-3">
-                                <AppLogo size={34} />
-                                <span className="text-lg font-bold tracking-tight text-slate-900">{APP_NAME}</span>
-                            </div>
-                            <p className="text-sm text-slate-500 leading-relaxed">
-                                A complete, secure, and compliant point-of-sale system tailored for retail, wholesale, and distribution businesses in Pakistan. Simplify your operations, track stock in real time, and scale your brand.
-                            </p>
-
-                            <div className="space-y-3 pt-2">
-                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Follow us & stay connected</p>
-                                <div className="flex items-center gap-3 text-slate-400">
-                                    <a href="https://www.facebook.com/aazify" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-xl bg-white shadow-xs hover:text-white hover:bg-[#1877F2] transition-all duration-300 border border-slate-200/60 hover:scale-110" title="Facebook">
-                                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                                            <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" />
-                                        </svg>
-                                    </a>
-                                    <a href="https://www.instagram.com/aazify_" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-xl bg-white shadow-xs hover:text-white hover:bg-[#E1306C] transition-all duration-300 border border-slate-200/60 hover:scale-110" title="Instagram">
-                                        <svg className="w-5 h-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
-                                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
-                                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
-                                        </svg>
-                                    </a>
-                                    <a href="https://www.youtube.com/@aazify.official" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-xl bg-white shadow-xs hover:text-white hover:bg-[#FF0000] transition-all duration-300 border border-slate-200/60 hover:scale-110" title="YouTube">
-                                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                                            <path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.108C19.53 3.5 12 3.5 12 3.5s-7.53 0-9.388.555A3.003 3.003 0 0 0 .502 6.163C0 8.07 0 12 0 12s0 3.93.502 5.837a3.003 3.003 0 0 0 2.11 2.108C4.47 20.5 12 20.5 12 20.5s7.53 0 9.388-.555a3.003 3.003 0 0 0 2.11-2.108C24 15.93 24 12 24 12s0-3.93-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" />
-                                        </svg>
-                                    </a>
-                                    <a href="https://www.tiktok.com/@aazify" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-xl bg-white shadow-xs hover:text-white hover:bg-black transition-all duration-300 border border-slate-200/60 hover:scale-110" title="TikTok">
-                                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                                            <path d="M12.53.02C13.84.02 15.1.4 16.18 1.07A8.87 8.87 0 0 1 15.1 4.5c-.9-1.32-2.39-2.2-4.09-2.2a5.53 5.53 0 0 0-5.53 5.53 5.53 5.53 0 0 0 5.53 5.53c3.05 0 5.53-2.48 5.53-5.53V3.82c1.04.75 2.3 1.2 3.66 1.2h.01v2.88c-1.36 0-2.61-.45-3.66-1.2v6.63c0 4.63-3.75 8.38-8.38 8.38A8.38 8.38 0 0 1 3.75 13.5c0-4.63 3.75-8.38 8.38-8.38V.02h2.4z" />
-                                        </svg>
-                                    </a>
-                                    <a href="https://www.pinterest.com/aazifycom/" target="_blank" rel="noopener noreferrer" className="p-2.5 rounded-xl bg-white shadow-xs hover:text-white hover:bg-[#BD081C] transition-all duration-300 border border-slate-200/60 hover:scale-110" title="Pinterest">
-                                        <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                                            <path fillRule="evenodd" d="M20.12 12c0 4.42-3.58 8-8 8-.66 0-1.29-.08-1.9-.22.25-.43.64-1.12.74-1.52.06-.23.36-1.4.36-1.4.2.39.8.72 1.44.72 1.9 0 3.28-1.74 3.28-3.9 0-1.89-1.61-3.66-4.14-3.66-2.93 0-4.64 2.1-4.64 4.38 0 1 .53 2.24 1.34 2.64.12.06.19.03.22-.09.02-.09.08-.34.11-.47.04-.15.02-.2-.09-.33-.36-.43-.59-1.24-.59-2.02 0-2.02 1.95-4.48 4.62-4.48 2.5 0 3.89 1.56 3.89 3.65 0 2.55-1.12 4.31-2.77 4.31-.86 0-1.51-.71-1.3-1.58.25-1.03.74-2.14.74-2.88 0-.66-.36-1.22-1.1-1.22-.87 0-1.56.9-1.56 2.1 0 .77.26 1.29.26 1.29s-.86 3.64-1.02 4.32c-.17.72-.08 1.6-.04 2.05A8.003 8.003 0 0 1 4 12c0-4.42 3.58-8 8-8s8 3.58 8 8z" clipRule="evenodd" />
-                                        </svg>
-                                    </a>
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Column 2: Quick Links */}
-                        <div className="md:pl-12">
-                            <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider mb-6">Quick Links</h4>
-                            <ul className="space-y-3">
-                                <li><a href="#" className="text-sm text-slate-500 hover:text-primary-750 transition-colors">Home</a></li>
-                                <li><a href="#features" className="text-sm text-slate-500 hover:text-primary-750 transition-colors">Key Features</a></li>
-                                <li><a href="#businesses" className="text-sm text-slate-500 hover:text-primary-750 transition-colors">Businesses</a></li>
-                                <li><a href="#pricing" className="text-sm text-slate-500 hover:text-primary-750 transition-colors">Pricing Plans</a></li>
-                                <li><a href="#testimonials" className="text-sm text-slate-500 hover:text-primary-750 transition-colors">Testimonials</a></li>
-                                <li><a href="#contact" className="text-sm text-slate-500 hover:text-primary-750 transition-colors">Contact Support</a></li>
-                            </ul>
-                        </div>
-
-                        {/* Column 3: Contact Info */}
-                        <div className="space-y-6">
-                            <h4 className="text-sm font-semibold text-slate-900 uppercase tracking-wider">Contact Info</h4>
-                            <ul className="space-y-4">
-                                <li className="flex items-start gap-3">
-                                    <div className="p-1.5 rounded-lg bg-emerald-50 text-primary-600 shrink-0">
-                                        <Globe size={18} />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Website</p>
-                                        <a href="https://www.aazify.com" target="_blank" rel="noopener noreferrer" className="text-sm text-slate-600 hover:text-primary-750 transition-colors font-medium">www.aazify.com</a>
-                                    </div>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <div className="p-1.5 rounded-lg bg-emerald-50 text-[#25D366] shrink-0">
-                                        <Phone size={18} />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">WhatsApp</p>
-                                        <a href="https://wa.me/923007395147" target="_blank" rel="noopener noreferrer" className="text-sm text-slate-600 hover:text-primary-750 transition-colors font-medium">03007395147</a>
-                                    </div>
-                                </li>
-                                <li className="flex items-start gap-3">
-                                    <div className="p-1.5 rounded-lg bg-emerald-50 text-primary-600 shrink-0">
-                                        <Mail size={18} />
-                                    </div>
-                                    <div>
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Email</p>
-                                        <a href="mailto:contact@aazify.com" className="text-sm text-slate-600 hover:text-primary-750 transition-colors font-medium">contact@aazify.com</a>
-                                    </div>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-
-                </div>
-
-                {/* Green themed bottom copyright bar */}
-                <div className="w-full bg-linear-to-r from-primary-800 to-primary-900 py-4 text-emerald-100/90 border-t border-primary-900/20">
-                    <div className="max-w-7xl mx-auto px-6 sm:px-12 flex flex-col sm:flex-row items-center justify-center gap-4">
-                        <p className="text-xs text-emerald-100/75">
-                            &copy; {new Date().getFullYear()} AAZ Solutions. All rights reserved.
-                        </p>
-
-                    </div>
-                </div>
-            </footer>
-
-            {/* Floating WhatsApp Button */}
-            <div
-                className={`fixed bottom-6 right-6 z-50 transition-all duration-500 ease-out flex items-center gap-3 group ${
-                    showWhatsApp 
-                        ? 'translate-y-0 opacity-100' 
-                        : 'translate-y-16 opacity-0 pointer-events-none'
-                }`}
-            >
-                {/* Message Bubble Tooltip / Chat Notification */}
-                <div className="hidden sm:flex flex-col items-end pointer-events-none select-none">
-                    <div className="bg-white dark:bg-gray-800 text-slate-800 dark:text-gray-100 text-xs font-semibold py-2.5 px-4 rounded-2xl rounded-br-xs shadow-xl border border-slate-100 dark:border-gray-700/80 mb-1 transition-all duration-300 transform translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100 max-w-[200px] text-right">
-                        <span className="block text-[10px] font-bold text-emerald-500 dark:text-emerald-400 uppercase tracking-wider mb-0.5">Online Support</span>
-                        Chat with us!
-                    </div>
-                    <div className="bg-white/90 backdrop-blur-md dark:bg-slate-900/90 text-slate-700 dark:text-slate-300 text-[10px] font-medium py-1.5 px-3 rounded-full shadow-md border border-slate-200/50 dark:border-slate-800/80 flex items-center gap-1.5 transition-all duration-300 transform translate-x-2 opacity-0 group-hover:translate-x-0 group-hover:opacity-100">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#25D366] animate-pulse"></span>
-                        We are online
-                    </div>
-                </div>
-
-                {/* The Interactive Button */}
-                <a
-                    href="https://wa.me/923007395147"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="relative w-14 h-14 rounded-full bg-[#25D366] text-white shadow-xl hover:bg-[#20ba5a] active:scale-95 transition-all duration-300 flex items-center justify-center animate-whatsapp-pulse animate-whatsapp-float"
-                    aria-label="Contact on WhatsApp"
-                >
-                    {/* Pulsing ring visual background */}
-                    <span className="absolute inset-0 rounded-full bg-[#25D366] opacity-0 group-hover:opacity-20 group-hover:scale-125 transition-all duration-300 -z-10" />
-                    
-                    {/* WhatsApp SVG Icon */}
-                    <svg className="w-7 h-7 fill-current transition-transform duration-300 group-hover:rotate-12 group-hover:scale-110" viewBox="0 0 24 24">
-                        <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.428 2.025 13.96 1 11.348 1 5.908 1 1.482 5.37 1.479 10.8c-.001 1.73.456 3.418 1.323 4.925L1.82 20.898l5.247-1.378c1.5.82 3.111 1.254 4.747 1.256-.002 0-.002 0 0 0zm11.348-7.854c-.26-.13-1.536-.759-1.774-.846-.237-.087-.41-.13-.58.13-.17.26-.66.846-.808 1.018-.149.172-.299.195-.56.065-.26-.13-1.1-.405-2.096-1.292-.775-.69-1.299-1.544-1.45-1.804-.15-.26-.016-.401.115-.53.118-.117.26-.303.39-.455.13-.152.173-.26.26-.433.087-.173.043-.325-.022-.455-.065-.13-.58-1.4-.795-1.92-.21-.51-.43-.44-.58-.448-.15-.008-.323-.008-.495-.008-.172 0-.452.065-.688.323-.236.258-.902.88-.902 2.148 0 1.268.923 2.496 1.05 2.67.127.172 1.817 2.775 4.402 3.89 1.08.463 1.9.742 2.549.948.748.238 1.43.204 1.97.124.6-.089 1.536-.628 1.752-1.236.216-.607.216-1.127.151-1.236-.065-.11-.237-.172-.497-.302z" />
-                    </svg>
-                </a>
             </div>
         </div>
     );
 }
 
+export function Home() {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+    const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+    useEffect(() => {
+        document.title = `${APP_NAME} | Point of Sale & Inventory Software for Pakistani Shops`;
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
+    }, []);
+
+    // Esc closes the mobile menu; the page behind it must not scroll.
+    useEffect(() => {
+        if (!menuOpen) return;
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMenuOpen(false);
+        document.addEventListener('keydown', onKey);
+        document.body.style.overflow = 'hidden';
+        return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; };
+    }, [menuOpen]);
+
+    return (
+        <div className="min-h-screen bg-white text-slate-700 antialiased">
+            <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:shadow">
+                Skip to content
+            </a>
+
+            {/* Header */}
+            <header className={`sticky top-0 z-50 border-b bg-white/90 backdrop-blur transition-colors ${scrolled ? 'border-slate-200' : 'border-transparent'}`}>
+                <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8" aria-label="Main">
+                    <a href="#" className={`flex items-center gap-2.5 rounded ${focusRing}`}>
+                        <AppLogo size={28} />
+                        <span className="text-lg font-bold tracking-tight text-slate-900">{APP_NAME}</span>
+                    </a>
+                    <div className="hidden items-center gap-8 md:flex">
+                        {NAV.map(n => (
+                            <a key={n.href} href={n.href} className={`rounded text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 ${focusRing}`}>{n.label}</a>
+                        ))}
+                    </div>
+                    <div className="hidden items-center gap-3 md:flex">
+                        <Link to="/login" className={`rounded px-3 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900 ${focusRing}`}>Sign in</Link>
+                        <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} py-2`}>Book a demo</a>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => setMenuOpen(true)}
+                        className={`rounded-md p-2 text-slate-700 hover:bg-slate-100 md:hidden ${focusRing}`}
+                        aria-label="Open menu"
+                        aria-expanded={menuOpen}
+                        aria-controls="mobile-menu"
+                    >
+                        <Menu size={22} />
+                    </button>
+                </nav>
+            </header>
+
+            {/* Mobile menu */}
+            {menuOpen && (
+                <div id="mobile-menu" className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+                    <div className="absolute inset-0 bg-slate-900/40" onClick={() => setMenuOpen(false)} />
+                    <div className="absolute inset-x-0 top-0 rounded-b-2xl bg-white p-5 shadow-xl">
+                        <div className="flex items-center justify-between">
+                            <span className="flex items-center gap-2.5">
+                                <AppLogo size={26} />
+                                <span className="font-bold text-slate-900">{APP_NAME}</span>
+                            </span>
+                            <button type="button" onClick={() => setMenuOpen(false)} className={`rounded-md p-2 text-slate-600 hover:bg-slate-100 ${focusRing}`} aria-label="Close menu" autoFocus>
+                                <X size={22} />
+                            </button>
+                        </div>
+                        <nav className="mt-4 flex flex-col" aria-label="Mobile">
+                            {NAV.map(n => (
+                                <a key={n.href} href={n.href} onClick={() => setMenuOpen(false)} className="rounded-md px-2 py-3 text-base font-medium text-slate-700 hover:bg-slate-50">{n.label}</a>
+                            ))}
+                        </nav>
+                        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4">
+                            <Link to="/login" className={btnSecondary}>Sign in</Link>
+                            <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer" className={btnPrimary}>Book a demo</a>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <main id="main">
+                {/* Hero */}
+                <section className="relative overflow-hidden border-b border-slate-100 bg-linear-to-b from-slate-50 to-white">
+                    <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-2 lg:pb-28 lg:pt-20">
+                        <div>
+                            <p className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-600">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> FBR-integrated POS for Pakistani retail
+                            </p>
+                            <h1 className="mt-6 text-4xl font-bold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem]">
+                                Run the counter, the stockroom and the books from one place.
+                            </h1>
+                            <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-600">
+                                {APP_NAME} is point-of-sale and inventory software for retail shops. Bill customers in seconds, track every item of stock and keep customer and supplier accounts up to date, even when the internet is down.
+                            </p>
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                                <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} px-6 text-base`}>
+                                    Book a free demo <ArrowRight size={18} />
+                                </a>
+                                <a href="#features" className={`${btnSecondary} px-6 text-base`}>See what it does</a>
+                            </div>
+                            <ul className="mt-10 grid max-w-lg grid-cols-1 gap-3 text-sm text-slate-600 sm:grid-cols-3">
+                                {[[WifiOff, 'Works offline'], [Languages, 'Urdu & English bills'], [Printer, 'Thermal printing']].map(([Icon, label]) => {
+                                    const I = Icon as typeof WifiOff;
+                                    return (
+                                        <li key={label as string} className="flex items-center gap-2">
+                                            <I size={16} className="shrink-0 text-primary-600" /> {label as string}
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                        <TillPreview />
+                    </div>
+                </section>
+
+                {/* Pillars */}
+                <section id="features" className="scroll-mt-20 py-20 sm:py-24">
+                    <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                        <SectionHeading
+                            eyebrow="Features"
+                            title="Built around how a shop actually runs"
+                            desc="Sales, stock and accounts share one database, so a bill updates your stock and your ledgers the moment it is saved."
+                        />
+                        <div className="mt-14 grid gap-6 lg:grid-cols-3">
+                            {PILLARS.map(p => (
+                                <article key={p.title} className="rounded-2xl border border-slate-200 bg-white p-7">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
+                                        <p.icon size={22} />
+                                    </div>
+                                    <h3 className="mt-5 text-lg font-semibold text-slate-900">{p.title}</h3>
+                                    <p className="mt-2 text-sm leading-relaxed text-slate-600">{p.desc}</p>
+                                    <ul className="mt-5 space-y-2.5">
+                                        {p.points.map(pt => (
+                                            <li key={pt} className="flex items-start gap-2.5 text-sm text-slate-700">
+                                                <Check size={16} className="mt-0.5 shrink-0 text-primary-600" /> {pt}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </article>
+                            ))}
+                        </div>
+
+                        <div className="mt-16 rounded-2xl bg-slate-50 p-8 sm:p-10">
+                            <h3 className="text-center text-sm font-semibold uppercase tracking-wider text-slate-500">Also included</h3>
+                            <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+                                {EXTRAS.map(e => (
+                                    <div key={e.title} className="flex gap-3.5">
+                                        <e.icon size={20} className="mt-0.5 shrink-0 text-primary-600" />
+                                        <div>
+                                            <p className="text-sm font-semibold text-slate-900">{e.title}</p>
+                                            <p className="mt-1 text-sm leading-relaxed text-slate-600">{e.desc}</p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                {/* Spotlight */}
+                <section className="bg-slate-900 py-20 text-white sm:py-24">
+                    <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
+                        <div>
+                            <p className="text-sm font-semibold text-primary-300">Receipts & compliance</p>
+                            <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Bills your customers can read. Invoices reported to FBR.</h2>
+                            <p className="mt-5 text-base leading-relaxed text-slate-300">
+                                Print receipts in Urdu or English on 58mm or 80mm thermal printers, with your logo, the FBR invoice number and QR code, payment QR codes and the customer’s balance. Loyalty rewards and coupon codes print right on the bill.
+                            </p>
+                            <ul className="mt-8 space-y-3 text-sm text-slate-200">
+                                {['Urdu letters join correctly, as they should', 'FBR fiscal gateway with invoice QR', 'Duplicate bills and reprints from sale history'].map(t => (
+                                    <li key={t} className="flex items-start gap-2.5"><Check size={16} className="mt-0.5 shrink-0 text-primary-300" /> {t}</li>
+                                ))}
+                            </ul>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            {[
+                                [ReceiptText, 'Thermal receipts', '58mm and 80mm printers'],
+                                [ShieldCheck, 'FBR integrated', 'Fiscal invoice per sale'],
+                                [Wallet, 'Customer balances', 'Previous and new balance on the bill'],
+                                [Gift, 'Rewards on receipt', 'Earned codes print automatically'],
+                            ].map(([Icon, t, d]) => {
+                                const I = Icon as typeof Gift;
+                                return (
+                                    <div key={t as string} className="rounded-xl border border-white/10 bg-white/5 p-5">
+                                        <I size={20} className="text-primary-300" />
+                                        <p className="mt-4 text-sm font-semibold">{t as string}</p>
+                                        <p className="mt-1 text-sm text-slate-400">{d as string}</p>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </section>
+
+                {/* Businesses */}
+                <section id="businesses" className="scroll-mt-20 py-20 sm:py-24">
+                    <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                        <SectionHeading
+                            eyebrow="Who it’s for"
+                            title="Made for retail shops of every kind"
+                            desc="If you sell from a counter and keep stock, Aazify POS fits the way you work."
+                        />
+                        <ul className="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                            {BUSINESSES.map(b => (
+                                <li key={b.name} className="flex items-center gap-3 rounded-xl border border-slate-200 px-4 py-3.5 text-sm font-medium text-slate-800">
+                                    <b.icon size={18} className="shrink-0 text-slate-500" /> {b.name}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                </section>
+
+                {/* Pricing */}
+                <section id="pricing" className="scroll-mt-20 border-y border-slate-100 bg-slate-50 py-20 sm:py-24">
+                    <div className="mx-auto max-w-6xl px-5 sm:px-8">
+                        <SectionHeading eyebrow="Pricing" title="One price, no hidden charges" desc="Buy the license once for each branch. Keep getting support and updates for a small yearly fee." />
+                        <article className="mx-auto mt-14 grid max-w-4xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-5">
+                            <div className="flex flex-col justify-center bg-slate-900 p-8 text-white md:col-span-2 sm:p-10">
+                                <h3 className="text-lg font-semibold">{APP_NAME}</h3>
+                                <p className="mt-1.5 text-sm text-slate-300">{PLAN.desc}</p>
+                                <p className="mt-8 flex items-baseline gap-1.5">
+                                    <span className="text-sm font-semibold text-slate-400">Rs</span>
+                                    <span className="text-5xl font-bold tracking-tight">{PLAN.price}</span>
+                                </p>
+                                <p className="mt-1 text-sm text-slate-300">{PLAN.period}</p>
+                                <p className="mt-4 text-sm text-slate-400">{PLAN.support}</p>
+                                <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer" className={`mt-8 ${btnPrimary}`}>
+                                    Get Aazify POS <ArrowRight size={16} />
+                                </a>
+                            </div>
+                            <div className="p-8 md:col-span-3 sm:p-10">
+                                <p className="text-sm font-semibold text-slate-900">What’s included</p>
+                                <ul className="mt-6 grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
+                                    {PLAN.features.map(f => (
+                                        <li key={f} className="flex items-start gap-2.5 text-sm text-slate-700">
+                                            <Check size={16} className="mt-0.5 shrink-0 text-primary-600" /> {f}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                {/* FAQ */}
+                <section id="faq" className="scroll-mt-20 py-20 sm:py-24">
+                    <div className="mx-auto max-w-3xl px-5 sm:px-8">
+                        <SectionHeading eyebrow="FAQ" title="Questions shop owners ask us" />
+                        <dl className="mt-12 divide-y divide-slate-200 border-y border-slate-200">
+                            {FAQS.map((f, i) => {
+                                const open = openFaq === i;
+                                return (
+                                    <div key={f.q}>
+                                        <dt>
+                                            <button
+                                                type="button"
+                                                onClick={() => setOpenFaq(open ? null : i)}
+                                                aria-expanded={open}
+                                                aria-controls={`faq-${i}`}
+                                                className={`flex w-full items-center justify-between gap-4 py-5 text-left text-base font-semibold text-slate-900 ${focusRing}`}
+                                            >
+                                                {f.q}
+                                                <ChevronDown size={18} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+                                            </button>
+                                        </dt>
+                                        <dd id={`faq-${i}`} hidden={!open} className="pb-5 pr-10 text-sm leading-relaxed text-slate-600">{f.a}</dd>
+                                    </div>
+                                );
+                            })}
+                        </dl>
+                    </div>
+                </section>
+
+                {/* Closing CTA */}
+                <section id="contact" className="scroll-mt-20 px-5 pb-20 sm:px-8 sm:pb-24">
+                    <div className="mx-auto max-w-6xl rounded-3xl bg-primary-700 px-6 py-14 text-center sm:px-12 sm:py-16">
+                        <h2 className="text-3xl font-bold tracking-tight text-white sm:text-4xl">See it running in your shop</h2>
+                        <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-primary-100">
+                            Book a free demo on WhatsApp. We will walk you through billing, stock and reports with your kind of products.
+                        </p>
+                        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                            <a href={DEMO_LINK} target="_blank" rel="noopener noreferrer" className={`inline-flex items-center justify-center gap-2 rounded-lg bg-white px-6 py-3 text-base font-semibold text-primary-700 hover:bg-primary-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white`}>
+                                Chat on WhatsApp <ArrowRight size={18} />
+                            </a>
+                            <a href="mailto:contact@aazify.com" className="inline-flex items-center justify-center rounded-lg border border-white/30 px-6 py-3 text-base font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                                Email us
+                            </a>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            {/* Footer */}
+            <footer className="border-t border-slate-200 bg-white">
+                <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-8 md:grid-cols-4">
+                    <div className="md:col-span-2">
+                        <div className="flex items-center gap-2.5">
+                            <AppLogo size={28} />
+                            <span className="text-lg font-bold tracking-tight text-slate-900">{APP_NAME}</span>
+                        </div>
+                        <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600">
+                            Point-of-sale, inventory and accounts software for retail and wholesale businesses in Pakistan.
+                        </p>
+                        <div className="mt-5 flex gap-2">
+                            {SOCIALS.map(s => (
+                                <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.label}
+                                    className={`rounded-md p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 ${focusRing}`}>
+                                    <svg className="h-5 w-5 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path fillRule="evenodd" d={s.path} /></svg>
+                                </a>
+                            ))}
+                        </div>
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-semibold text-slate-900">Product</h3>
+                        <ul className="mt-4 space-y-2.5 text-sm">
+                            {NAV.map(n => <li key={n.href}><a href={n.href} className="text-slate-600 hover:text-slate-900">{n.label}</a></li>)}
+                            <li><Link to="/login" className="text-slate-600 hover:text-slate-900">Sign in</Link></li>
+                        </ul>
+                    </div>
+                    <div>
+                        <h3 className="text-sm font-semibold text-slate-900">Contact</h3>
+                        <ul className="mt-4 space-y-2.5 text-sm">
+                            <li><a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900"><Phone size={15} /> 0300 7395147</a></li>
+                            <li><a href="mailto:contact@aazify.com" className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900"><Mail size={15} /> contact@aazify.com</a></li>
+                            <li><a href="https://www.aazify.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-slate-600 hover:text-slate-900"><Globe size={15} /> www.aazify.com</a></li>
+                        </ul>
+                    </div>
+                </div>
+                <div className="border-t border-slate-100">
+                    <p className="mx-auto max-w-6xl px-5 py-6 text-xs text-slate-500 sm:px-8">&copy; {new Date().getFullYear()} AAZ Solutions. All rights reserved.</p>
+                </div>
+            </footer>
+
+            {/* WhatsApp shortcut */}
+            <a
+                href={WHATSAPP}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with us on WhatsApp"
+                className={`fixed bottom-5 right-5 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition-all duration-300 hover:bg-[#20ba5a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#25D366] ${scrolled ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}`}
+            >
+                <svg className="h-7 w-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946C.06 5.348 5.397.01 12.008.01c3.202.001 6.212 1.246 8.477 3.513 2.262 2.268 3.507 5.28 3.505 8.484-.004 6.657-5.34 11.997-11.953 11.997-2.005-.001-3.973-.502-5.724-1.458L0 24zm6.59-4.846c1.6.95 3.188 1.449 4.825 1.451 5.436 0 9.86-4.37 9.864-9.799.002-2.63-1.023-5.101-2.885-6.965C16.428 2.025 13.96 1 11.348 1 5.908 1 1.482 5.37 1.479 10.8c-.001 1.73.456 3.418 1.323 4.925L1.82 20.898l5.247-1.378c1.5.82 3.111 1.254 4.747 1.256-.002 0-.002 0 0 0zm11.348-7.854c-.26-.13-1.536-.759-1.774-.846-.237-.087-.41-.13-.58.13-.17.26-.66.846-.808 1.018-.149.172-.299.195-.56.065-.26-.13-1.1-.405-2.096-1.292-.775-.69-1.299-1.544-1.45-1.804-.15-.26-.016-.401.115-.53.118-.117.26-.303.39-.455.13-.152.173-.26.26-.433.087-.173.043-.325-.022-.455-.065-.13-.58-1.4-.795-1.92-.21-.51-.43-.44-.58-.448-.15-.008-.323-.008-.495-.008-.172 0-.452.065-.688.323-.236.258-.902.88-.902 2.148 0 1.268.923 2.496 1.05 2.67.127.172 1.817 2.775 4.402 3.89 1.08.463 1.9.742 2.549.948.748.238 1.43.204 1.97.124.6-.089 1.536-.628 1.752-1.236.216-.607.216-1.127.151-1.236-.065-.11-.237-.172-.497-.302z" />
+                </svg>
+            </a>
+        </div>
+    );
+}
