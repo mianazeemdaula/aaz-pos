@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Pencil, Trash2, Loader2, ArrowRightLeft, FileText, Landmark } from 'lucide-react';
+import { ArrowRight, Plus, Pencil, Trash2, Loader2, ArrowRightLeft, FileText, Landmark } from 'lucide-react';
 import { accountService } from '../services/pos.service';
 import { Modal } from '../components/ui/Modal';
+import { fieldCls, labelCls, errorCls, footerCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Pagination } from '../components/ui/Pagination';
 import type { Account, CapitalEntry, CapitalType } from '../types/pos';
@@ -442,93 +443,83 @@ export function Accounts() {
         {(() => { const totalPages = Math.ceil(transferTotal / 10); return totalPages > 1 ? <Pagination currentPage={transferPage} totalPages={totalPages} totalItems={transferTotal} itemsPerPage={10} onPageChange={setTransferPage} /> : null; })()}
       </div>
 
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Account' : 'Add Account'} size="sm">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">
-                Account Code <span className="text-gray-400 text-[10px] font-normal">(Auto)</span>
-              </label>
-              <input
-                value={form.code ?? ''}
-                readOnly
-                placeholder="Auto-generating..."
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-mono cursor-not-allowed outline-none select-none"
-              />
-            </div>
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Type *</label>
-              <select value={form.type ?? 'ASSET'} onChange={e => handleTypeChange(e.target.value as Account['type'])}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none">
-                <option value="ASSET">Asset</option><option value="LIABILITY">Liability</option><option value="EQUITY">Equity</option><option value="INCOME">Income</option><option value="EXPENSE">Expense</option>
-              </select>
-            </div>
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Account' : 'Add Account'} size="md">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+          <div>
+            <label htmlFor="acc-code" className={labelCls}>Account code (auto)</label>
+            <input id="acc-code" value={form.code ?? ''} readOnly tabIndex={-1} placeholder="Auto-generating..."
+              className={`${fieldCls} font-mono !bg-gray-100 dark:!bg-gray-800 !text-gray-500 cursor-default`} />
           </div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Account Name *</label>
-            <input value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-              placeholder="e.g. Petty Cash, Office Supplies"
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
+          <div>
+            <label htmlFor="acc-type" className={labelCls}>Type *</label>
+            <select id="acc-type" value={form.type ?? 'ASSET'} onChange={e => handleTypeChange(e.target.value as Account['type'])} className={fieldCls}>
+              <option value="ASSET">Asset</option><option value="LIABILITY">Liability</option><option value="EQUITY">Equity</option><option value="INCOME">Income</option><option value="EXPENSE">Expense</option>
+            </select>
+          </div>
+          <div className="col-span-2">
+            <label htmlFor="acc-name" className={labelCls}>Account name *</label>
+            <input id="acc-name" autoFocus value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+              placeholder="e.g. Petty Cash, Office Supplies" className={fieldCls} />
+          </div>
           {modal?.mode === 'add' && (
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Opening Balance</label>
-              <input type="number" value={form.openingBalance ?? form.balance ?? 0} min={0} onChange={e => setForm(p => ({ ...p, openingBalance: Number(e.target.value), balance: Number(e.target.value) }))}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
+            <div>
+              <label htmlFor="acc-ob" className={labelCls}>Opening balance (Rs)</label>
+              <input id="acc-ob" type="number" value={form.openingBalance ?? form.balance ?? 0} min={0}
+                onChange={e => setForm(p => ({ ...p, openingBalance: Number(e.target.value), balance: Number(e.target.value) }))} className={fieldCls} />
+            </div>
           )}
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setModal(null)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={save} disabled={saving || !form.name} className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5">
-              {saving && <Loader2 size={13} className="animate-spin" />} Save
-            </button>
-          </div>
+        </div>
+        <div className={footerCls}>
+          <button onClick={() => setModal(null)} className={btnSecondaryCls}>Cancel</button>
+          <button onClick={save} disabled={saving || !form.name} className={btnPrimaryCls}>
+            {saving && <Loader2 size={13} className="animate-spin" />} Save
+          </button>
         </div>
       </Modal>
       <ConfirmDialog open={!!confirm} title="Delete Account" message="Delete this account? All transactions linked to it may be affected." variant="danger" confirmLabel="Delete" onConfirm={del} onCancel={() => setConfirm(null)} />
 
       {/* Capital Modal */}
-      <Modal open={capitalModal} onClose={() => setCapitalModal(false)} title={capitalForm.type === 'WITHDRAWAL' ? "Owner's Withdrawal" : 'Add Capital'} size="sm">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-gray-100 dark:bg-gray-700/60" role="radiogroup" aria-label="Capital type">
+      <Modal open={capitalModal} onClose={() => setCapitalModal(false)} title={capitalForm.type === 'WITHDRAWAL' ? "Owner's Withdrawal" : 'Add Capital'} size="md">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+          <div className="col-span-2 grid grid-cols-2 gap-1 p-0.5 rounded-md bg-gray-100 dark:bg-gray-700/60" role="radiogroup" aria-label="Capital type">
             {(['INVESTMENT', 'WITHDRAWAL'] as CapitalType[]).map(t => (
               <button key={t} type="button" role="radio" aria-checked={capitalForm.type === t}
                 onClick={() => setCapitalForm(p => ({ ...p, type: t }))}
-                className={`py-1.5 text-sm rounded-md ${capitalForm.type === t ? 'bg-white dark:bg-gray-800 shadow-sm font-medium text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
+                className={`h-7 text-[13px] rounded ${capitalForm.type === t ? 'bg-white dark:bg-gray-800 shadow-sm font-medium text-gray-900 dark:text-gray-100' : 'text-gray-500'}`}>
                 {t === 'INVESTMENT' ? 'Put cash in' : 'Take cash out'}
               </button>
             ))}
           </div>
-          <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">{capitalForm.type === 'WITHDRAWAL' ? 'From account *' : 'Into account *'}</label>
-            <select value={capitalForm.accountId} onChange={e => setCapitalForm(p => ({ ...p, accountId: Number(e.target.value) }))}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+          <div className="col-span-2">
+            <label htmlFor="cap-acc" className={labelCls}>{capitalForm.type === 'WITHDRAWAL' ? 'From account *' : 'Into account *'}</label>
+            <select id="cap-acc" value={capitalForm.accountId} onChange={e => setCapitalForm(p => ({ ...p, accountId: Number(e.target.value) }))} className={fieldCls}>
               <option value={0} disabled>Select cash or bank account...</option>
               {cashAccounts.map(a => <option key={a.id} value={a.id}>{a.name} ({fmt(a.balance ?? 0)})</option>)}
             </select>
-            {cashAccounts.length === 0 && <p className="mt-1 text-xs text-amber-600">No active ASSET (cash/bank) accounts.</p>}
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount *</label>
-              <input type="number" value={capitalForm.amount} min={0} step="0.01" placeholder="0.00"
-                onChange={e => setCapitalForm(p => ({ ...p, amount: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Date</label>
-              <input type="date" value={capitalForm.date} max={today()} onChange={e => setCapitalForm(p => ({ ...p, date: e.target.value }))}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
-            </div>
+            {cashAccounts.length === 0 && <p className="mt-1 text-[11px] text-amber-600">No active ASSET (cash/bank) accounts.</p>}
           </div>
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Note</label>
-            <input value={capitalForm.note} onChange={e => setCapitalForm(p => ({ ...p, note: e.target.value }))} placeholder="e.g. Owner investment for new stock"
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <label htmlFor="cap-amount" className={labelCls}>Amount (Rs) *</label>
+            <input id="cap-amount" type="number" value={capitalForm.amount} min={0} step="0.01" placeholder="0.00"
+              onChange={e => setCapitalForm(p => ({ ...p, amount: e.target.value }))} className={fieldCls} />
           </div>
-          {capitalError && <p role="alert" className="text-sm text-red-600">{capitalError}</p>}
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setCapitalModal(false)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={saveCapital} disabled={capitalSaving}
-              className={`px-3 py-1.5 text-sm disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5 ${capitalForm.type === 'WITHDRAWAL' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700'}`}>
-              {capitalSaving && <Loader2 size={13} className="animate-spin" />} {capitalForm.type === 'WITHDRAWAL' ? 'Record withdrawal' : 'Add capital'}
-            </button>
+          <div>
+            <label htmlFor="cap-date" className={labelCls}>Date</label>
+            <input id="cap-date" type="date" value={capitalForm.date} max={today()} onChange={e => setCapitalForm(p => ({ ...p, date: e.target.value }))} className={fieldCls} />
           </div>
+          <div className="col-span-2">
+            <label htmlFor="cap-note" className={labelCls}>Note</label>
+            <input id="cap-note" value={capitalForm.note} onChange={e => setCapitalForm(p => ({ ...p, note: e.target.value }))} placeholder="e.g. Owner investment for new stock" className={fieldCls} />
+          </div>
+          {capitalError && <p role="alert" className={`col-span-2 ${errorCls}`}>{capitalError}</p>}
+        </div>
+        <div className={footerCls}>
+          <button onClick={() => setCapitalModal(false)} className={btnSecondaryCls}>Cancel</button>
+          {/* Coloured by direction so the owner sees money going in or out at a glance. */}
+          <button onClick={saveCapital} disabled={capitalSaving}
+            className={`${btnPrimaryCls} ${capitalForm.type === 'WITHDRAWAL' ? '!bg-red-600 hover:!bg-red-700' : '!bg-green-600 hover:!bg-green-700'}`}>
+            {capitalSaving && <Loader2 size={13} className="animate-spin" />} {capitalForm.type === 'WITHDRAWAL' ? 'Record withdrawal' : 'Add capital'}
+          </button>
         </div>
       </Modal>
       <ConfirmDialog open={!!capitalConfirm} title="Remove capital entry"
@@ -536,43 +527,39 @@ export function Accounts() {
         variant="danger" confirmLabel="Remove" onConfirm={removeCapital} onCancel={() => setCapitalConfirm(null)} />
 
       {/* Transfer Modal */}
-      <Modal open={transferModal} onClose={() => setTransferModal(false)} title="Transfer Between Accounts" size="sm">
-        <div className="space-y-3">
+      <Modal open={transferModal} onClose={() => setTransferModal(false)} title="Transfer Between Accounts" size="lg">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-x-2 gap-y-2.5">
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">From Account *</label>
-            <select value={transferForm.fromAccountId} onChange={e => setTransferForm(p => ({ ...p, fromAccountId: Number(e.target.value) }))}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+            <label htmlFor="tr-from" className={labelCls}>From account *</label>
+            <select id="tr-from" value={transferForm.fromAccountId} onChange={e => setTransferForm(p => ({ ...p, fromAccountId: Number(e.target.value) }))} className={fieldCls}>
               <option value={0} disabled>Select source...</option>
               {items.filter(a => a.active).map(a => <option key={a.id} value={a.id}>{a.name} ({fmt(a.balance ?? 0)})</option>)}
             </select>
           </div>
-          <div className="flex justify-center"><ArrowRightLeft size={16} className="text-gray-400 rotate-90" /></div>
+          <ArrowRight size={16} className="text-gray-400 mb-2" aria-hidden="true" />
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">To Account *</label>
-            <select value={transferForm.toAccountId} onChange={e => setTransferForm(p => ({ ...p, toAccountId: Number(e.target.value) }))}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+            <label htmlFor="tr-to" className={labelCls}>To account *</label>
+            <select id="tr-to" value={transferForm.toAccountId} onChange={e => setTransferForm(p => ({ ...p, toAccountId: Number(e.target.value) }))} className={fieldCls}>
               <option value={0} disabled>Select destination...</option>
               {items.filter(a => a.active && a.id !== transferForm.fromAccountId).map(a => <option key={a.id} value={a.id}>{a.name} ({fmt(a.balance ?? 0)})</option>)}
             </select>
           </div>
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount *</label>
-            <input type="number" value={transferForm.amount || ''} min={1} step="0.01" onChange={e => setTransferForm(p => ({ ...p, amount: Number(e.target.value) }))}
-              placeholder="0.00"
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <label htmlFor="tr-amount" className={labelCls}>Amount (Rs) *</label>
+            <input id="tr-amount" type="number" value={transferForm.amount || ''} min={1} step="0.01" onChange={e => setTransferForm(p => ({ ...p, amount: Number(e.target.value) }))}
+              placeholder="0.00" className={fieldCls} />
           </div>
+          <span />
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Note</label>
-            <input value={transferForm.note} onChange={e => setTransferForm(p => ({ ...p, note: e.target.value }))} placeholder="Optional"
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <label htmlFor="tr-note" className={labelCls}>Note</label>
+            <input id="tr-note" value={transferForm.note} onChange={e => setTransferForm(p => ({ ...p, note: e.target.value }))} placeholder="Optional" className={fieldCls} />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setTransferModal(false)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={doTransfer} disabled={transferSaving || !transferForm.fromAccountId || !transferForm.toAccountId || !transferForm.amount}
-              className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5">
-              {transferSaving && <Loader2 size={13} className="animate-spin" />} <ArrowRightLeft size={13} /> Transfer
-            </button>
-          </div>
+        </div>
+        <div className={footerCls}>
+          <button onClick={() => setTransferModal(false)} className={btnSecondaryCls}>Cancel</button>
+          <button onClick={doTransfer} disabled={transferSaving || !transferForm.fromAccountId || !transferForm.toAccountId || !transferForm.amount} className={btnPrimaryCls}>
+            {transferSaving && <Loader2 size={13} className="animate-spin" />} <ArrowRightLeft size={13} /> Transfer
+          </button>
         </div>
       </Modal>
     </div>

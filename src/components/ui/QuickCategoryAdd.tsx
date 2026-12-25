@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { Tag, Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { categoryService } from '../../services/pos.service';
 import type { Category } from '../../types/pos';
+import { Modal } from './Modal';
+import { fieldCls, labelCls, footerCls, btnSecondaryCls, btnPrimaryCls } from './formClasses';
 
 interface QuickCategoryAddProps {
     open: boolean;
@@ -22,9 +24,9 @@ export function QuickCategoryAdd({ open, onClose, onCreated }: QuickCategoryAddP
         setSaving(true);
         setError('');
         try {
-            const c = await categoryService.create({ name: name.trim() });
+            const created = await categoryService.create({ name: name.trim() });
             reset();
-            onCreated(c);
+            onCreated(created);
         } catch (e: unknown) {
             setError(e instanceof Error ? e.message : 'Failed to create category');
         } finally {
@@ -32,47 +34,25 @@ export function QuickCategoryAdd({ open, onClose, onCreated }: QuickCategoryAddP
         }
     };
 
-    if (!open) return null;
-
     return (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-            <div className="bg-white dark:bg-gray-800 rounded-xl w-full max-w-sm p-4 shadow-xl">
-                <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-gray-900 dark:text-gray-100 flex items-center gap-1.5">
-                        <Tag size={16} className="text-purple-500" /> New Category
-                    </h3>
-                    <button onClick={handleClose} className="text-gray-400 hover:text-gray-600"><X size={16} /></button>
-                </div>
-                <div className="space-y-3">
-                    <div>
-                        <label className="text-xs text-gray-500 mb-1 block">Category Name *</label>
-                        <input
-                            autoFocus
-                            type="text"
-                            value={name}
-                            onChange={e => setName(e.target.value)}
-                            onKeyDown={e => e.key === 'Enter' && save()}
-                            placeholder="e.g. Electronics, Clothing..."
-                            className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-2 focus:ring-primary-500 outline-none"
-                        />
-                    </div>
-                    {error && <p className="text-xs text-red-500">{error}</p>}
-                </div>
-                <div className="flex gap-2 mt-4">
-                    <button
-                        onClick={handleClose}
-                        className="flex-1 py-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
-                        Cancel
-                    </button>
-                    <button
-                        onClick={save}
-                        disabled={!name.trim() || saving}
-                        className="flex-1 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-1.5">
-                        {saving ? <Loader2 size={13} className="animate-spin" /> : <Tag size={13} />}
-                        Save
-                    </button>
-                </div>
+        <Modal open={open} onClose={handleClose} title="New category" size="sm">
+            <label htmlFor="quick-category-name" className={labelCls}>Category name *</label>
+            <input
+                id="quick-category-name"
+                autoFocus
+                value={name}
+                onChange={e => setName(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && save()}
+                placeholder="e.g. Electronics, Clothing..."
+                className={fieldCls}
+            />
+            {error && <p className="mt-1 text-[11px] text-red-600 dark:text-red-400">{error}</p>}
+            <div className={footerCls}>
+                <button type="button" onClick={handleClose} className={btnSecondaryCls}>Cancel</button>
+                <button type="button" onClick={save} disabled={!name.trim() || saving} className={btnPrimaryCls}>
+                    {saving && <Loader2 size={13} className="animate-spin" />} Save
+                </button>
             </div>
-        </div>
+        </Modal>
     );
 }

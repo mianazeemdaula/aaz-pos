@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Search, Eye, Printer, RotateCcw, Loader2, X, Filter, Hash } from 'lucide-react';
 import { saleService, accountService, userService } from '../services/pos.service';
 import { Pagination } from '../components/ui/Pagination';
+import { controlCls, fieldCls, textareaCls, labelCls, btnPrimaryCls, btnSecondaryCls } from '../components/ui/formClasses';
 import { printSaleInvoice, type SaleInvoiceData } from '../utils/invoices';
 import type { Sale, Account, User } from '../types/pos';
 import { useAuth } from '../contexts/AuthContext';
@@ -284,7 +285,7 @@ export function SaleReturns() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2.5">
             <div>
-              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">Invoice ID / #</label>
+              <label className={labelCls}>Invoice ID / #</label>
               <div className="relative">
                 <Hash size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
@@ -293,13 +294,13 @@ export function SaleReturns() {
                   onChange={e => setSalesInvoiceId(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSearch()}
                   placeholder="e.g. 104 or FBR..."
-                  className="w-full pl-7 pr-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
+                  className={`${fieldCls} !pl-7`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">Customer / Phone / Item</label>
+              <label className={labelCls}>Customer / Phone / Item</label>
               <div className="relative">
                 <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
@@ -308,13 +309,13 @@ export function SaleReturns() {
                   onChange={e => setSalesQ(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSearch()}
                   placeholder="Name, phone, barcode..."
-                  className="w-full pl-7 pr-3 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
+                  className={`${fieldCls} !pl-7`}
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">Cashier / User</label>
+              <label className={labelCls}>Cashier / User</label>
               <select
                 value={selectedUserId}
                 onChange={e => {
@@ -322,7 +323,7 @@ export function SaleReturns() {
                   setSelectedUserId(val);
                   loadSales(1, salesFrom, salesTo, salesQ, salesInvoiceId, val);
                 }}
-                className="w-full px-2.5 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
+                className={fieldCls}
               >
                 <option value="">All Cashiers</option>
                 {usersList.map(u => (
@@ -332,27 +333,27 @@ export function SaleReturns() {
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">From Date</label>
+              <label className={labelCls}>From Date</label>
               <input
                 type="date"
                 value={salesFrom}
                 onChange={e => handleFromChange(e.target.value)}
-                className="w-full px-2.5 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
+                className={fieldCls}
               />
             </div>
 
             <div>
-              <label className="block text-[11px] font-semibold text-gray-600 dark:text-gray-400 mb-1">To Date</label>
+              <label className={labelCls}>To Date</label>
               <div className="flex gap-1.5">
                 <input
                   type="date"
                   value={salesTo}
                   onChange={e => handleToChange(e.target.value)}
-                  className="w-full px-2.5 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
+                  className={fieldCls}
                 />
                 <button
                   onClick={handleSearch}
-                  className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold rounded-lg shrink-0 transition-colors"
+                  className={`${btnPrimaryCls} shrink-0`}
                 >
                   Search
                 </button>
@@ -508,7 +509,7 @@ export function SaleReturns() {
                     <RotateCcw size={13} /> Return
                   </button>
                 )}
-                <button onClick={() => setViewSale(null)} className="ml-auto px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-sm rounded-lg">Close</button>
+                <button onClick={() => setViewSale(null)} className={`${btnPrimaryCls} ml-auto`}>Close</button>
               </div>
             </div>
           </div>
@@ -548,7 +549,7 @@ export function SaleReturns() {
                         const v = Math.min(item.maxQty, Math.max(0, parseInt(e.target.value) || 0));
                         setReturnItems(prev => prev.map((x, n) => n === i ? { ...x, qty: v } : x));
                       }}
-                      className="w-16 text-center px-1 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+                      className={`${controlCls} w-16 text-center !px-1`}
                     />
                   </div>
                 ))}
@@ -565,11 +566,11 @@ export function SaleReturns() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Refund Account {!returnSale.customerId && <span className="text-red-500">*</span>}</label>
+                      <label className={labelCls}>Refund account {!returnSale.customerId && <span className="text-red-500">*</span>}</label>
                       <select
                         value={selectedAccountId}
                         onChange={e => setSelectedAccountId(e.target.value ? Number(e.target.value) : '')}
-                        className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+                        className={fieldCls}
                       >
                         <option value="">{returnSale.customerId ? '-- Credit to Ledger (Store Credit) --' : '-- Select Payment Account --'}</option>
                         {accounts.map(acc => (
@@ -580,12 +581,12 @@ export function SaleReturns() {
 
                     {selectedAccountId && (
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Refund Amount (Autofilled)</label>
+                        <label className={labelCls}>Refund amount (autofilled)</label>
                         <input
                           type="text"
                           readOnly
                           value={`Rs ${returnItems.reduce((s, i) => s + i.qty * (i.unitPrice - i.discount + (i.taxMethod === 'EXCLUSIVE' ? i.unitTax : 0)), 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                          className="w-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 outline-none"
+                          className={`${fieldCls} !bg-gray-50 dark:!bg-gray-800 !text-gray-500`}
                         />
                       </div>
                     )}
@@ -593,12 +594,12 @@ export function SaleReturns() {
                 )}
                 <textarea value={returnReason} onChange={e => setReturnReason(e.target.value)}
                   placeholder="Reason for return (optional)" rows={2}
-                  className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none resize-none" />
+                  className={textareaCls} />
               </div>
               <div className="flex gap-2 px-5 py-3 border-t border-gray-200 dark:border-gray-700">
-                <button onClick={() => setReturnSale(null)} className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50">Cancel</button>
+                <button onClick={() => setReturnSale(null)} className={btnSecondaryCls}>Cancel</button>
                 <button onClick={submitReturn} disabled={returnLoading || !returnItems.some(i => i.qty > 0)}
-                  className="ml-auto flex items-center gap-1.5 px-4 py-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm rounded-lg">
+                  className={`${btnPrimaryCls} ml-auto !bg-orange-500 hover:!bg-orange-600`}>
                   {returnLoading ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
                   Process Return
                 </button>

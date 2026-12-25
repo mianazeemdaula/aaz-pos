@@ -4,6 +4,8 @@ export interface InvoiceQr {
   label: string;
   /** What the code holds: a link, an account number, any text */
   data: string;
+  /** Off keeps the code saved but leaves it off the invoice */
+  enabled: boolean;
 }
 
 export const MAX_INVOICE_QRS = 3;
@@ -19,6 +21,7 @@ export function parseInvoiceQrs(raw: unknown): InvoiceQr[] {
     .map(q => ({
       label: String(q.label ?? '').trim().slice(0, MAX_QR_LABEL),
       data: String(q.data ?? '').trim().slice(0, MAX_QR_DATA),
+      enabled: q.enabled !== false, // codes saved before the switch existed stay on
     }))
     .filter(q => q.data)
     .slice(0, MAX_INVOICE_QRS);

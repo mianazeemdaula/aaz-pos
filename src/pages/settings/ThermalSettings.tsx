@@ -5,7 +5,7 @@ import {
 import { useGlobalSettings } from '../../contexts/SettingsContext';
 import { saveThermalConfig, listPrinters, printTestSlip, openCashDrawer, type ThermalPrinterConfig, type PrinterInfo } from '../../utils/thermalPrinter';
 import { SettingsHeader } from './SettingsHeader';
-import { inputCls, labelCls, hintCls, sectionNoteCls } from './formStyles';
+import { btnGhostCls, pageCls, inputCls, labelCls, hintCls, sectionNoteCls } from './formStyles';
 
 export function ThermalSettings() {
   const { settings: globalSettings, refreshSettings, setThermalConfig } = useGlobalSettings();
@@ -90,7 +90,7 @@ export function ThermalSettings() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={pageCls}>
       <SettingsHeader />
 
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 space-y-4">
@@ -146,7 +146,7 @@ export function ThermalSettings() {
                   type="button"
                   onClick={refreshPrintersList}
                   disabled={printerLoading}
-                  className="px-2 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-[11px] font-medium text-gray-700 dark:text-gray-200 rounded-md border border-gray-300 dark:border-gray-600 flex items-center gap-1 shrink-0"
+                  className={`${btnGhostCls} shrink-0 !px-2`}
                 >
                   {printerLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Detect
                 </button>
@@ -248,7 +248,7 @@ export function ThermalSettings() {
             onClick={sendDrawerKick}
             disabled={testingDrawer}
             title="Sends only the drawer-open pulse to the printer above, using the values in this form."
-            className="px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 font-medium rounded-md text-[11px] flex items-center gap-1.5 border border-gray-300 dark:border-gray-600 transition-colors disabled:opacity-50"
+            className={btnGhostCls}
           >
             {testingDrawer ? <Loader2 size={12} className="animate-spin" /> : <Inbox size={12} />}
             Open drawer now

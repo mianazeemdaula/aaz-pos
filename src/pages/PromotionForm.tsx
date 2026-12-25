@@ -4,13 +4,12 @@ import { ArrowLeft, Loader2, Save, Search, X, Trash2 } from 'lucide-react';
 import { listPath } from '../hooks/useListParams';
 import { promotionService, productService, brandService, categoryService } from '../services/pos.service';
 import { Toast, type ToastMessage } from '../components/ui/Toast';
+import { controlCls, fieldCls, labelCls, errorCls, sectionCls, legendCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import type { Brand, Category, Product, Promotion } from '../types/pos';
 import { describeCondition, describeScope, promotionStatus, STATUS_STYLE, summarize, todayDay, dayOf } from '../utils/promotionDisplay';
 
 // ─── Styles ─────────────────────────────────────────────────────────────────
 const card = 'bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700';
-const lbl = 'text-[11px] font-medium text-gray-500 dark:text-gray-400 block mb-1';
-const err = 'mt-1 text-[11px] text-red-600 dark:text-red-400';
 const fmt = (n: number) => `Rs ${n.toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const CONDITIONS = [
@@ -117,13 +116,13 @@ function ProductPicker({ selected, onToggle, onSetMany, onClear, emptyHint }: {
         <div className="flex flex-wrap items-center gap-2 px-3 py-2 border-b border-gray-200 dark:border-gray-700">
           <div className="relative flex-1 min-w-[180px]">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name or barcode" className="w-full !pl-8" autoFocus />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name or barcode" className={`${fieldCls} !pl-8`} autoFocus />
           </div>
-          <select value={categoryId} onChange={e => setCategoryId(e.target.value ? Number(e.target.value) : '')} className="w-40">
+          <select value={categoryId} onChange={e => setCategoryId(e.target.value ? Number(e.target.value) : '')} className={`${controlCls} w-40`}>
             <option value="">All categories</option>
             {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <select value={brandId} onChange={e => setBrandId(e.target.value ? Number(e.target.value) : '')} className="w-40">
+          <select value={brandId} onChange={e => setBrandId(e.target.value ? Number(e.target.value) : '')} className={`${controlCls} w-40`}>
             <option value="">All brands</option>
             {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
           </select>
@@ -341,7 +340,7 @@ export function PromotionForm({ initialTab = 'general' }: { initialTab?: Tab }) 
   }
 
   const st = promotionStatus(draft);
-  const showErr = (k: keyof typeof errors) => showErrors && errors[k] ? <p className={err}>{errors[k]}</p> : null;
+  const showErr = (k: keyof typeof errors) => showErrors && errors[k] ? <p className={errorCls}>{errors[k]}</p> : null;
   const invalid = (k: keyof typeof errors) => (showErrors && errors[k] ? '!border-red-400' : '');
   const emptyHint = form.conditionType === 'PRODUCT_SPECIFIC'
     ? 'Choose the items this promotion applies to.'
@@ -368,11 +367,11 @@ export function PromotionForm({ initialTab = 'general' }: { initialTab?: Tab }) 
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <button onClick={() => navigate(listPath('/promotions'))}
-            className="h-8 px-3 text-[13px] border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">
+            className={btnSecondaryCls}>
             Cancel
           </button>
           <button onClick={save} disabled={saving} title="Save (Ctrl+S)"
-            className="h-8 inline-flex items-center gap-1.5 px-3.5 text-[13px] font-medium bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-md">
+            className={btnPrimaryCls}>
             {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}
             {isEdit ? 'Save' : 'Create'}
           </button>
@@ -397,83 +396,90 @@ export function PromotionForm({ initialTab = 'general' }: { initialTab?: Tab }) 
       </div>
 
       {tab === 'general' ? (
-        <div className={`${card} max-w-6xl`}>
-          <div className="p-4 grid grid-cols-12 gap-x-3 gap-y-3">
-            {/* Row 1 — identity */}
-            <div className="col-span-12 md:col-span-4">
-              <label className={lbl}>Name *</label>
-              <input ref={nameRef} value={form.name} onChange={e => f('name', e.target.value)} className={`w-full ${invalid('name')}`} maxLength={80} />
-              {showErr('name')}
-            </div>
-            <div className="col-span-12 md:col-span-8">
-              <label className={lbl}>Description</label>
-              <input value={form.description} onChange={e => f('description', e.target.value)} className="w-full" maxLength={200} />
-            </div>
-
-            {/* Row 2 — the rule */}
-            <div className="col-span-12 sm:col-span-6 md:col-span-3">
-              <label className={lbl}>Discount type</label>
-              <Segmented value={form.discountType} onChange={v => f('discountType', v)}
-                options={[{ value: 'PERCENTAGE', label: 'Percentage' }, { value: 'FIXED_AMOUNT', label: 'Fixed amount' }]} />
-            </div>
-            <div className="col-span-6 sm:col-span-3 md:col-span-2">
-              <label className={lbl}>Value *</label>
-              <div className="relative">
-                <input type="number" min={0} step="0.01" value={form.discountValue}
-                  onChange={e => f('discountValue', e.target.value)}
-                  className={`w-full tabular-nums !pr-9 ${invalid('value')}`} />
-                <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
-                  {form.discountType === 'PERCENTAGE' ? '%' : 'Rs'}
-                </span>
+        <div className={`${card} max-w-4xl`}>
+          <div className="p-4 space-y-4">
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>Promotion</legend>
+              <div className="col-span-2">
+                <label className={labelCls}>Name *</label>
+                <input ref={nameRef} value={form.name} onChange={e => f('name', e.target.value)} className={`${fieldCls} ${invalid('name')}`} maxLength={80} />
+                {showErr('name')}
               </div>
-              {showErr('value')}
-            </div>
-            <div className="col-span-6 sm:col-span-3 md:col-span-3">
-              <label className={lbl}>Condition</label>
-              <select value={form.conditionType} onChange={e => f('conditionType', e.target.value as Condition)} className="w-full">
-                {CONDITIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-            </div>
-            {form.conditionType === 'MINIMUM_PURCHASE' && (
-              <div className="col-span-6 sm:col-span-3 md:col-span-2">
-                <label className={lbl}>Minimum bill *</label>
+              <div className="col-span-2">
+                <label className={labelCls}>Description</label>
+                <input value={form.description} onChange={e => f('description', e.target.value)} className={`${fieldCls}`} maxLength={200} />
+              </div>
+            </fieldset>
+
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>Discount</legend>
+              <div>
+                <label className={labelCls}>Discount type</label>
+                <Segmented value={form.discountType} onChange={v => f('discountType', v)}
+                  options={[{ value: 'PERCENTAGE', label: 'Percentage' }, { value: 'FIXED_AMOUNT', label: 'Fixed amount' }]} />
+              </div>
+              <div>
+                <label className={labelCls}>Value *</label>
                 <div className="relative">
-                  <input type="number" min={0} step="1" value={form.minPurchaseAmount}
-                    onChange={e => f('minPurchaseAmount', e.target.value)}
-                    className={`w-full tabular-nums !pr-9 ${invalid('min')}`} />
-                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">Rs</span>
+                  <input type="number" min={0} step="0.01" value={form.discountValue}
+                    onChange={e => f('discountValue', e.target.value)}
+                    className={`${fieldCls} tabular-nums !pr-9 ${invalid('value')}`} />
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">
+                    {form.discountType === 'PERCENTAGE' ? '%' : 'Rs'}
+                  </span>
                 </div>
-                {showErr('min')}
+                {showErr('value')}
               </div>
-            )}
-            {form.conditionType === 'PRODUCT_SPECIFIC' && (
-              <div className="col-span-6 sm:col-span-3 md:col-span-2">
-                <label className={lbl}>Items *</label>
-                <button type="button" onClick={() => setTab('products')}
-                  className={`w-full h-8 px-2.5 text-[13px] text-left rounded-md border truncate ${showErrors && errors.items
-                    ? 'border-red-400 text-red-600'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}>
-                  {selected.size > 0 ? `${selected.size} chosen…` : 'Choose…'}
-                </button>
+              <div>
+                <label className={labelCls}>Condition</label>
+                <select value={form.conditionType} onChange={e => f('conditionType', e.target.value as Condition)} className={`${fieldCls}`}>
+                  {CONDITIONS.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </select>
               </div>
-            )}
+              {form.conditionType === 'MINIMUM_PURCHASE' && (
+                <div>
+                  <label className={labelCls}>Minimum bill *</label>
+                  <div className="relative">
+                    <input type="number" min={0} step="1" value={form.minPurchaseAmount}
+                      onChange={e => f('minPurchaseAmount', e.target.value)}
+                      className={`${fieldCls} tabular-nums !pr-9 ${invalid('min')}`} />
+                    <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-gray-400 pointer-events-none">Rs</span>
+                  </div>
+                  {showErr('min')}
+                </div>
+              )}
+              {form.conditionType === 'PRODUCT_SPECIFIC' && (
+                <div>
+                  <label className={labelCls}>Items *</label>
+                  <button type="button" onClick={() => setTab('products')}
+                    className={`w-full h-8 px-2.5 text-[13px] text-left rounded-md border truncate ${showErrors && errors.items
+                      ? 'border-red-400 text-red-600'
+                      : 'border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700'}`}>
+                    {selected.size > 0 ? `${selected.size} chosen…` : 'Choose…'}
+                  </button>
+                </div>
+              )}
+            </fieldset>
 
-            {/* Row 3 — when (always starts its own row) */}
-            <div className="col-span-6 sm:col-span-3 md:col-span-2 sm:col-start-1 md:col-start-1">
-              <label className={lbl}>Starts</label>
-              <input type="date" value={form.startDate} onChange={e => f('startDate', e.target.value)} className={`w-full ${invalid('dates')}`} />
-            </div>
-            <div className="col-span-6 sm:col-span-3 md:col-span-2">
-              <label className={lbl}>Ends</label>
-              <input type="date" value={form.endDate} min={form.startDate} onChange={e => f('endDate', e.target.value)} className={`w-full ${invalid('dates')}`} />
-            </div>
-            <div className="col-span-12 sm:col-span-3 md:col-span-2 flex items-end pb-1.5">
-              <label className="inline-flex items-center gap-2 text-[13px] text-gray-700 dark:text-gray-300 cursor-pointer select-none">
-                <input type="checkbox" checked={form.active} onChange={e => f('active', e.target.checked)} className="w-3.5 h-3.5 accent-primary-600" />
-                Active
-              </label>
-            </div>
-            {showErrors && errors.dates && <div className="col-span-12 -mt-2"><p className={err}>{errors.dates}</p></div>}
+            <fieldset className={sectionCls}>
+              <legend className={legendCls}>Schedule</legend>
+              <div>
+                <label className={labelCls}>Starts</label>
+                <input type="date" value={form.startDate} onChange={e => f('startDate', e.target.value)} className={`${fieldCls} ${invalid('dates')}`} />
+              </div>
+              <div>
+                <label className={labelCls}>Ends</label>
+                <input type="date" value={form.endDate} min={form.startDate} onChange={e => f('endDate', e.target.value)} className={`${fieldCls} ${invalid('dates')}`} />
+              </div>
+              {/* Sits on the inputs' baseline: same top offset as a label. */}
+              <div className="flex items-end">
+                <label className="h-8 inline-flex items-center gap-2 text-[13px] text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+                  <input type="checkbox" checked={form.active} onChange={e => f('active', e.target.checked)} className="w-3.5 h-3.5 accent-primary-600" />
+                  Active
+                </label>
+              </div>
+              {showErrors && errors.dates && <div className="col-span-full -mt-1"><p className={errorCls}>{errors.dates}</p></div>}
+            </fieldset>
           </div>
 
           {/* Summary — what the till will do */}

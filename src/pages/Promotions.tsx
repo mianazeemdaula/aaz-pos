@@ -4,6 +4,7 @@ import { Plus, Pencil, Trash2, Loader2, Search, Boxes, RefreshCw } from 'lucide-
 import { promotionService } from '../services/pos.service';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Toast, type ToastMessage } from '../components/ui/Toast';
+import { fieldCls } from '../components/ui/formClasses';
 import type { Promotion } from '../types/pos';
 import { describeScope, describeDiscount, describeCondition, formatDay, promotionStatus, STATUS_STYLE, type PromotionStatus } from '../utils/promotionDisplay';
 
@@ -113,7 +114,7 @@ export function Promotions() {
           <div className="relative w-64 max-w-full">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search promotions"
-              className="w-full !pl-8" />
+              className={`${fieldCls} !pl-8`} />
           </div>
           <div className="inline-flex p-0.5 rounded-md bg-gray-100 dark:bg-gray-900/60" role="tablist">
             {FILTERS.map(f => (

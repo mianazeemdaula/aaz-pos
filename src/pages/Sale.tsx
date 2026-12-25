@@ -1,6 +1,7 @@
 import { CheckCircle2, AlertCircle, X } from 'lucide-react';
 import { ProductSearchModal } from '../components/ui/ProductSearch';
 import { PrintConfirmDialog } from '../components/ui/PrintConfirmDialog';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { QuickCustomerAdd } from '../components/ui/QuickCustomerAdd';
 import { printSaleInvoice } from '../utils/invoices';
 
@@ -22,7 +23,10 @@ export function Sale() {
     cart,
     addToCart,
     customer,
-    setCustomer,
+    selectCustomer,
+    rateConfirm,
+    setRateConfirm,
+    applyCustomerRates,
     note,
     setNote,
     invoiceDiscount,
@@ -164,12 +168,29 @@ export function Sale() {
         }}
       />
 
+      {/* Picking a customer with a default rate after items are in the cart */}
+      <ConfirmDialog
+        open={!!rateConfirm}
+        title="Use this customer's rates?"
+        message={rateConfirm && (
+          <>
+            <strong>{rateConfirm.customer.name}</strong> buys at <strong>{rateConfirm.customer.defaultPriceType}</strong> rates.
+            {' '}Change {rateConfirm.count === 1 ? 'the 1 item' : `${rateConfirm.count} items`} in the cart to these rates?
+            Items without a {rateConfirm.customer.defaultPriceType?.toLowerCase()} price stay on MRP.
+          </>
+        )}
+        confirmLabel={`Use ${rateConfirm?.customer.defaultPriceType ?? ''} rates`}
+        cancelLabel="Keep current prices"
+        onConfirm={applyCustomerRates}
+        onCancel={() => setRateConfirm(null)}
+      />
+
       {/* Quick Customer Add Modal */}
       <QuickCustomerAdd
         open={showNewCustomer}
         onClose={() => setShowNewCustomer(false)}
         onCreated={c => {
-          setCustomer(c);
+          selectCustomer(c);
           setShowNewCustomer(false);
         }}
       />
@@ -224,7 +245,7 @@ export function Sale() {
         <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-gray-150 dark:divide-gray-700">
           <SaleCustomerSection
             customer={customer}
-            setCustomer={setCustomer}
+            setCustomer={selectCustomer}
             customerInputRef={customerInputRef}
             onOpenNewCustomer={() => setShowNewCustomer(true)}
           />

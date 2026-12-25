@@ -41,6 +41,8 @@ export interface Customer {
     ntn?: string | null;
     cnic?: string | null;
     creditLimit?: number | null;
+    /** Price list the till starts this customer's lines on; null = none (MRP). */
+    defaultPriceType?: 'MRP' | 'Retail' | 'Wholesale' | 'Cost' | null;
     balance: number;
     previousBalance?: number;
     newBalance?: number;
@@ -582,6 +584,24 @@ export interface HeldPurchase {
     note?: string | null;
     status: 'HELD' | 'RESUMED' | 'CANCELLED';
     createdAt: string;
+}
+
+/** What /reports/dashboard returns for a CASHIER: their own sales only. */
+export interface CashierDashboardStats {
+    scope: 'cashier';
+    today: {
+        salesTotal: number;
+        salesCount: number;
+        returnsTotal: number;
+        returnsCount: number;
+        collected: number;
+        vsYesterday: { salesTotal: number; salesGrowth: number };
+    };
+    thisMonth: { salesTotal: number; salesCount: number; avgBill: number };
+    collections: { account: string; amount: number }[];
+    heldCount: number;
+    daily: { date: string; sales: number; salesCount: number }[];
+    recentSales: { id: number; date: string; customer: string; total: number; due: number }[];
 }
 
 export interface DashboardStats {

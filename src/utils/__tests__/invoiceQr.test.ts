@@ -10,8 +10,12 @@ describe('parseInvoiceQrs', () => {
       { label: 'A', data: 'a' }, { label: 'B', data: 'b' },
     ]);
     expect(r).toHaveLength(MAX_INVOICE_QRS);
-    expect(r[0]).toEqual({ label: 'Pay', data: 'jazzcash' });
+    expect(r[0]).toEqual({ label: 'Pay', data: 'jazzcash', enabled: true });
     expect(r[1].data).toHaveLength(MAX_QR_DATA);
+  });
+
+  it('keeps disabled codes, marked off', () => {
+    expect(parseInvoiceQrs([{ label: 'Off', data: 'x', enabled: false }])).toEqual([{ label: 'Off', data: 'x', enabled: false }]);
   });
 
   it('ignores anything that is not a list', () => {

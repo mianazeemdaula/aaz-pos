@@ -8,6 +8,7 @@ import { CustomerSearch } from '../components/ui/CustomerSearch';
 import { SupplierSearch } from '../components/ui/SupplierSearch';
 import { AccountSelect } from '../components/ui/AccountSelect';
 import { Modal } from '../components/ui/Modal';
+import { fieldCls, textareaCls, labelCls, footerCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import type { Customer, Supplier, CustomerPayment, SupplierPayment } from '../types/pos';
 import { printCustomerPayment, printSupplierPayment } from '../utils/invoices';
 
@@ -310,47 +311,42 @@ export function Payments() {
                     </div>
 
                     {/* Customer Payment Modal */}
-                    <Modal open={custModal} onClose={() => setCustModal(false)} title="Customer Payment">
-                        <div className="space-y-4">
-                            <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Customer <span className="text-red-500">*</span></label>
-                                <CustomerSearch value={custForm.customer} onSelect={c => setCustForm(prev => ({ ...prev, customer: c }))} />
+                    <Modal open={custModal} onClose={() => setCustModal(false)} title="Customer Payment" size="lg">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+                            <div className="col-span-2">
+                                <span className={labelCls}>Customer *</span>
+                                <CustomerSearch value={custForm.customer} onSelect={x => setCustForm(prev => ({ ...prev, customer: x }))} />
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Payment Type <span className="text-red-500">*</span></label>
-                                <select value={custForm.type} onChange={e => setCustForm(prev => ({ ...prev, type: e.target.value as 'RECEIVED' | 'SENT' }))}
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+                                <label htmlFor="cp-type" className={labelCls}>Payment type *</label>
+                                <select id="cp-type" value={custForm.type} onChange={e => setCustForm(prev => ({ ...prev, type: e.target.value as 'RECEIVED' | 'SENT' }))} className={fieldCls}>
                                     <option value="RECEIVED">Received from Customer</option>
                                     <option value="SENT">Paid to Customer (Refund)</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Amount (Rs) <span className="text-red-500">*</span></label>
-                                <input type="number" min="0.01" step="0.01" value={custForm.amount} onChange={e => setCustForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00"
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                                <label htmlFor="cp-amount" className={labelCls}>Amount (Rs) *</label>
+                                <input id="cp-amount" type="number" min="0.01" step="0.01" value={custForm.amount} onChange={e => setCustForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00" className={fieldCls} />
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">{custForm.type === 'RECEIVED' ? 'Receive Into Account' : 'Pay From Account'} <span className="text-red-500">*</span></label>
+                                <span className={labelCls}>{custForm.type === 'RECEIVED' ? 'Receive into account' : 'Pay from account'} *</span>
                                 <AccountSelect value={custForm.accountId} onChange={id => setCustForm(prev => ({ ...prev, accountId: id }))} placeholder="Select account..." />
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Payment Date</label>
-                                <input type="date" value={custForm.date} onChange={e => setCustForm(prev => ({ ...prev, date: e.target.value }))}
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                                <label htmlFor="cp-date" className={labelCls}>Payment date</label>
+                                <input id="cp-date" type="date" value={custForm.date} onChange={e => setCustForm(prev => ({ ...prev, date: e.target.value }))} className={fieldCls} />
                             </div>
-                            <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Note</label>
-                                <textarea value={custForm.note} onChange={e => setCustForm(prev => ({ ...prev, note: e.target.value }))} rows={2} placeholder="Optional note..."
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+                            <div className="col-span-2">
+                                <label htmlFor="cp-note" className={labelCls}>Note</label>
+                                <textarea id="cp-note" value={custForm.note} onChange={e => setCustForm(prev => ({ ...prev, note: e.target.value }))} rows={2} placeholder="Optional note..." className={textareaCls} />
                             </div>
-                            {custSaveError && <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{custSaveError}</p>}
-                            <div className="flex justify-end gap-2 pt-1">
-                                <button type="button" onClick={() => setCustModal(false)} className="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">Cancel</button>
-                                <button type="button" onClick={saveCustPayment} disabled={custSaving}
-                                    className="px-4 py-2 text-sm bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-1.5 transition-colors">
-                                    {custSaving && <Loader2 size={13} className="animate-spin" />} Save Payment
-                                </button>
-                            </div>
+                            {custSaveError && <p className="col-span-2 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-md">{custSaveError}</p>}
+                        </div>
+                        <div className={footerCls}>
+                            <button type="button" onClick={() => setCustModal(false)} className={btnSecondaryCls}>Cancel</button>
+                            <button type="button" onClick={saveCustPayment} disabled={custSaving} className={btnPrimaryCls}>
+                                {custSaving && <Loader2 size={13} className="animate-spin" />} Save payment
+                            </button>
                         </div>
                     </Modal>
                 </>
@@ -424,47 +420,42 @@ export function Payments() {
                     </div>
 
                     {/* Supplier Payment Modal */}
-                    <Modal open={supModal} onClose={() => setSupModal(false)} title="Supplier Payment">
-                        <div className="space-y-4">
-                            <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Supplier <span className="text-red-500">*</span></label>
-                                <SupplierSearch value={supForm.supplier} onSelect={s => setSupForm(prev => ({ ...prev, supplier: s }))} />
+                    <Modal open={supModal} onClose={() => setSupModal(false)} title="Supplier Payment" size="lg">
+                        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+                            <div className="col-span-2">
+                                <span className={labelCls}>Supplier *</span>
+                                <SupplierSearch value={supForm.supplier} onSelect={x => setSupForm(prev => ({ ...prev, supplier: x }))} />
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Payment Type <span className="text-red-500">*</span></label>
-                                <select value={supForm.type} onChange={e => setSupForm(prev => ({ ...prev, type: e.target.value as 'SENT' | 'RECEIVED' }))}
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+                                <label htmlFor="sp-type" className={labelCls}>Payment type *</label>
+                                <select id="sp-type" value={supForm.type} onChange={e => setSupForm(prev => ({ ...prev, type: e.target.value as 'SENT' | 'RECEIVED' }))} className={fieldCls}>
                                     <option value="SENT">Paid to Supplier</option>
                                     <option value="RECEIVED">Received from Supplier (Refund)</option>
                                 </select>
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Amount (Rs) <span className="text-red-500">*</span></label>
-                                <input type="number" min="0.01" step="0.01" value={supForm.amount} onChange={e => setSupForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00"
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                                <label htmlFor="sp-amount" className={labelCls}>Amount (Rs) *</label>
+                                <input id="sp-amount" type="number" min="0.01" step="0.01" value={supForm.amount} onChange={e => setSupForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="0.00" className={fieldCls} />
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">{supForm.type === 'SENT' ? 'Pay From Account' : 'Receive Into Account'} <span className="text-red-500">*</span></label>
+                                <span className={labelCls}>{supForm.type === 'SENT' ? 'Pay from account' : 'Receive into account'} *</span>
                                 <AccountSelect value={supForm.accountId} onChange={id => setSupForm(prev => ({ ...prev, accountId: id }))} placeholder="Select account..." />
                             </div>
                             <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Payment Date</label>
-                                <input type="date" value={supForm.date} onChange={e => setSupForm(prev => ({ ...prev, date: e.target.value }))}
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                                <label htmlFor="sp-date" className={labelCls}>Payment date</label>
+                                <input id="sp-date" type="date" value={supForm.date} onChange={e => setSupForm(prev => ({ ...prev, date: e.target.value }))} className={fieldCls} />
                             </div>
-                            <div>
-                                <label className="text-xs font-medium text-gray-600 dark:text-gray-400 mb-1 block">Note</label>
-                                <textarea value={supForm.note} onChange={e => setSupForm(prev => ({ ...prev, note: e.target.value }))} rows={2} placeholder="Optional note..."
-                                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500 resize-none" />
+                            <div className="col-span-2">
+                                <label htmlFor="sp-note" className={labelCls}>Note</label>
+                                <textarea id="sp-note" value={supForm.note} onChange={e => setSupForm(prev => ({ ...prev, note: e.target.value }))} rows={2} placeholder="Optional note..." className={textareaCls} />
                             </div>
-                            {supSaveError && <p className="text-xs text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">{supSaveError}</p>}
-                            <div className="flex justify-end gap-2 pt-1">
-                                <button type="button" onClick={() => setSupModal(false)} className="px-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300">Cancel</button>
-                                <button type="button" onClick={saveSupPayment} disabled={supSaving}
-                                    className="px-4 py-2 text-sm bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-50 flex items-center gap-1.5 transition-colors">
-                                    {supSaving && <Loader2 size={13} className="animate-spin" />} Save Payment
-                                </button>
-                            </div>
+                            {supSaveError && <p className="col-span-2 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-md">{supSaveError}</p>}
+                        </div>
+                        <div className={footerCls}>
+                            <button type="button" onClick={() => setSupModal(false)} className={btnSecondaryCls}>Cancel</button>
+                            <button type="button" onClick={saveSupPayment} disabled={supSaving} className={btnPrimaryCls}>
+                                {supSaving && <Loader2 size={13} className="animate-spin" />} Save payment
+                            </button>
                         </div>
                     </Modal>
                 </>

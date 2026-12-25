@@ -2,6 +2,7 @@ import type { ElementType } from 'react';
 import {
     BarChart2, ShoppingCart, Package, Users, DollarSign, TrendingDown,
     BookOpen, Wallet, AlertTriangle, Sun, Briefcase, Scale, Gift,
+    CalendarDays, TrendingUp, RotateCcw, Archive,
 } from 'lucide-react';
 
 /**
@@ -13,6 +14,7 @@ import {
 
 export type ReportId =
     | 'overall-business' | 'payables-receivables' | 'daily'
+    | 'sales-summary' | 'product-sales' | 'returns' | 'dead-stock'
     | 'sales' | 'detailed-sales' | 'cashier-sales' | 'category-sales'
     | 'purchases' | 'detailed-purchases' | 'purchase-recommendation'
     | 'inventory' | 'inventory-variants' | 'stock-variants'
@@ -63,9 +65,12 @@ export const REPORT_GROUPS: ReportGroup[] = [
     {
         heading: 'Sales',
         reports: [
+            { id: 'sales-summary', label: 'Sales Summary (Day / Month)', navLabel: 'Sales Summary', description: 'Sales, profit and expenses day by day, or month by month for longer periods', icon: CalendarDays, color: tint.accent, params: ['dates'], endpoint: '/reports/sales-summary' },
+            { id: 'product-sales', label: 'Product Sales & Profit', navLabel: 'Product Profit', description: 'Qty, net sales, cost and profit per product — find best sellers and loss makers', icon: TrendingUp, color: tint.positive, params: ['dates', 'category', 'brand'], endpoint: '/reports/product-sales' },
             { id: 'sales', label: 'Sales Report', description: 'Revenue, COGS, gross profit & all invoices', icon: ShoppingCart, color: tint.accent, params: ['dates', 'user'], endpoint: '/reports/sales' },
             { id: 'detailed-sales', label: 'Customer Sales Report', navLabel: 'Customer Sales', description: 'Detailed sales transactions showing item details', icon: ShoppingCart, color: tint.positive, params: ['dates', 'customer'], endpoint: '/reports/detailed-sales' },
             { id: 'cashier-sales', label: 'Cashier Sales Summary', navLabel: 'Cashier Sales', description: 'Sales totals, payment accounts breakdown & credit sales details per cashier', icon: Users, color: tint.accent, params: ['dates', 'user'], endpoint: '/reports/cashier-sales' },
+            { id: 'returns', label: 'Sales Returns', navLabel: 'Returns', description: 'Returned value, return rate and the most returned products', icon: RotateCcw, color: tint.caution, params: ['dates'], endpoint: '/reports/returns' },
             { id: 'category-sales', label: 'Category Sales Report', navLabel: 'Category Sales', description: 'Net sales, returns, cost & profit per category with item breakdown — filter by category', icon: BarChart2, color: tint.positive, params: ['dates', 'category'], endpoint: '/reports/category-sales' },
         ],
     },
@@ -83,6 +88,7 @@ export const REPORT_GROUPS: ReportGroup[] = [
             { id: 'inventory', label: 'Inventory Report', description: 'Stock levels, inventory value & reorder alerts', icon: BarChart2, color: tint.positive, params: ['category', 'brand'], endpoint: '/reports/inventory' },
             { id: 'inventory-variants', label: 'Inventory Report (Variants)', navLabel: 'Inventory by Variant', description: 'Inventory report with stock broken into each product pack/variant', icon: BarChart2, color: tint.positive, params: ['category', 'brand'], endpoint: '/reports/inventory', extraParams: { variants: '1' } },
             { id: 'stock-variants', label: 'Stock Report (Variants)', navLabel: 'Stock by Variant', description: 'Stock levels of all products with a variant-wise quantity breakdown', icon: Package, color: tint.positive, params: ['category', 'brand'], endpoint: '/reports/stock', extraParams: { filter: 'all', variants: '1' } },
+            { id: 'dead-stock', label: 'Slow-Moving & Dead Stock', navLabel: 'Dead Stock', description: 'In-stock items with no or very slow sales, and the money tied up in them', icon: Archive, color: tint.critical, params: ['dates', 'category', 'brand'], endpoint: '/reports/dead-stock' },
             { id: 'cost-above-sale-price', label: 'Cost Above Sale Price', navLabel: 'Cost > Sale Price', description: 'Products & variants where cost price exceeds selling price (loss-making items)', icon: AlertTriangle, color: tint.critical, params: ['category', 'brand'], endpoint: '/reports/cost-above-sale-price' },
             { id: 'stock-alert', label: 'Stock Alert Report', navLabel: 'Stock Alerts', description: 'All products with negative or low stock levels', icon: AlertTriangle, color: tint.critical, params: ['stockFilter', 'category', 'brand'], endpoint: '/reports/stock', extraParams: { filter: 'alert' } },
             { id: 'stock-low', label: 'Low Stock Report', navLabel: 'Low Stock', description: 'Products at or below their reorder level', icon: AlertTriangle, color: tint.caution, params: ['stockFilter', 'category', 'brand'], endpoint: '/reports/stock', extraParams: { filter: 'low' } },

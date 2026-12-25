@@ -6,15 +6,13 @@ import { Modal } from '../components/ui/Modal';
 import { CustomerSearch } from '../components/ui/CustomerSearch';
 import { ProductSearch } from '../components/ui/ProductSearch';
 import { Toast, type ToastMessage } from '../components/ui/Toast';
+import { fieldCls, labelCls, hintCls, sectionCls, legendCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import type { Coupon, Customer } from '../types/pos';
 import { dayOf, formatDay, promotionStatus, STATUS_STYLE, todayDay } from '../utils/promotionDisplay';
 import { describeCoupon, giftLabel } from '../utils/coupons';
 
 const iconBtn = 'p-1.5 rounded-md text-gray-500 dark:text-gray-400 transition-colors';
-const lbl = 'block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1';
-// Same field style as the Promotions form.
-const field =
-  'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500';
+
 
 interface CouponForm {
   code: string;
@@ -177,7 +175,7 @@ export function Coupons() {
           <div className="relative w-64 max-w-full">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search coupons" aria-label="Search coupons"
-              className="w-full !pl-8" />
+              className={`${fieldCls} !pl-8`} />
           </div>
           <button onClick={load} title="Refresh" aria-label="Refresh" className={`${iconBtn} ml-auto hover:bg-gray-100 dark:hover:bg-gray-700`}>
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
@@ -252,32 +250,51 @@ export function Coupons() {
         </div>
       </div>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'New coupon' : `Edit ${form.code}`} size="lg">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2.5">
-          <div>
-            <label htmlFor="cp-code" className={lbl}>Code *</label>
-            <input id="cp-code" value={form.code} onChange={e => f('code', e.target.value.toUpperCase().replace(/\s+/g, ''))}
-              placeholder="EID500" className={`${field} font-mono uppercase`} />
-          </div>
-          <div>
-            <label htmlFor="cp-desc" className={lbl}>{form.discountType === 'LUCKY_DRAW' ? 'Prize *' : 'Description'}</label>
-            <input id="cp-desc" value={form.description} onChange={e => f('description', e.target.value)}
-              placeholder={form.discountType === 'LUCKY_DRAW' ? 'Motorbike' : 'Eid offer'} className={field} />
-          </div>
-          <div>
-            <label htmlFor="cp-type" className={lbl}>Discount type</label>
-            <select id="cp-type" value={form.discountType} onChange={e => f('discountType', e.target.value as CouponForm['discountType'])} className={field}>
-              <option value="FIXED_AMOUNT">Fixed amount (Rs)</option>
-              <option value="PERCENTAGE">Percentage of bill (%)</option>
-              <option value="LUCKY_DRAW">Lucky draw only (gift prize, no discount)</option>
-              <option value="GIFT">Free gift from inventory</option>
-            </select>
-          </div>
-          {form.discountType === 'GIFT' && (
-            <>
-              <div className="md:col-span-2 grid grid-cols-[1fr_6rem] gap-3">
-                <div>
-                  <span className={lbl}>Gift item *</span>
+      <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'New coupon' : `Edit ${form.code}`} size="2xl">
+        <div className="space-y-4">
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Coupon</legend>
+            <div>
+              <label htmlFor="cp-code" className={labelCls}>Code *</label>
+              <input id="cp-code" value={form.code} onChange={e => f('code', e.target.value.toUpperCase().replace(/\s+/g, ''))}
+                placeholder="EID500" className={`${fieldCls} font-mono uppercase`} />
+            </div>
+            <div className="col-span-2 sm:col-span-3">
+              <label htmlFor="cp-desc" className={labelCls}>{form.discountType === 'LUCKY_DRAW' ? 'Prize *' : 'Description'}</label>
+              <input id="cp-desc" value={form.description} onChange={e => f('description', e.target.value)}
+                placeholder={form.discountType === 'LUCKY_DRAW' ? 'Motorbike' : 'Eid offer'} className={fieldCls} />
+            </div>
+          </fieldset>
+
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Discount</legend>
+            <div className="col-span-2">
+              <label htmlFor="cp-type" className={labelCls}>Type</label>
+              <select id="cp-type" value={form.discountType} onChange={e => f('discountType', e.target.value as CouponForm['discountType'])} className={fieldCls}>
+                <option value="FIXED_AMOUNT">Fixed amount (Rs)</option>
+                <option value="PERCENTAGE">Percentage of bill (%)</option>
+                <option value="LUCKY_DRAW">Lucky draw only (gift prize, no discount)</option>
+                <option value="GIFT">Free gift from inventory</option>
+              </select>
+            </div>
+            {!noDiscount(form.discountType) && (
+              <div>
+                <label htmlFor="cp-value" className={labelCls}>{form.discountType === 'PERCENTAGE' ? 'Percent *' : 'Amount (Rs) *'}</label>
+                <input id="cp-value" type="number" min={0} max={form.discountType === 'PERCENTAGE' ? 100 : undefined} step="0.01"
+                  value={form.discountValue} onChange={e => f('discountValue', e.target.value)} className={fieldCls} />
+              </div>
+            )}
+            {form.discountType === 'PERCENTAGE' && (
+              <div>
+                <label htmlFor="cp-max" className={labelCls}>Max discount (Rs)</label>
+                <input id="cp-max" type="number" min={0} step="0.01" value={form.maxDiscount} onChange={e => f('maxDiscount', e.target.value)}
+                  placeholder="No cap" className={fieldCls} />
+              </div>
+            )}
+            {form.discountType === 'GIFT' && (
+              <>
+                <div className="col-span-2 sm:col-span-3">
+                  <span className={labelCls}>Gift item *</span>
                   {form.gift ? (
                     <div className="flex items-center justify-between gap-2 h-8 px-2.5 rounded-md border border-gray-300 dark:border-gray-600 text-[13px]">
                       <span className="truncate">{form.gift.label}</span>
@@ -291,66 +308,59 @@ export function Coupons() {
                   )}
                 </div>
                 <div>
-                  <label htmlFor="cp-gift-qty" className={lbl}>Quantity</label>
-                  <input id="cp-gift-qty" type="number" min={1} step={1} value={form.giftQty} onChange={e => f('giftQty', e.target.value)} className={field} />
+                  <label htmlFor="cp-gift-qty" className={labelCls}>Quantity</label>
+                  <input id="cp-gift-qty" type="number" min={1} step={1} value={form.giftQty} onChange={e => f('giftQty', e.target.value)} className={fieldCls} />
                 </div>
-              </div>
-              <p className="md:col-span-2 -mt-1 text-[11px] text-gray-400">
-                Given free when the bill reaches the minimum: it comes off stock and its cost counts in profit.
-              </p>
-            </>
-          )}
-          {!noDiscount(form.discountType) && <div>
-            <label htmlFor="cp-value" className={lbl}>{form.discountType === 'PERCENTAGE' ? 'Percent *' : 'Amount (Rs) *'}</label>
-            <input id="cp-value" type="number" min={0} max={form.discountType === 'PERCENTAGE' ? 100 : undefined} step="0.01"
-              value={form.discountValue} onChange={e => f('discountValue', e.target.value)} className={field} />
-          </div>}
-          {form.discountType === 'PERCENTAGE' && (
+                <p className={`col-span-full -mt-1.5 ${hintCls}`}>Given free when the bill reaches the minimum: it comes off stock and its cost counts in profit.</p>
+              </>
+            )}
+          </fieldset>
+
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Validity and limits</legend>
             <div>
-              <label htmlFor="cp-max" className={lbl}>Maximum discount (Rs)</label>
-              <input id="cp-max" type="number" min={0} step="0.01" value={form.maxDiscount} onChange={e => f('maxDiscount', e.target.value)}
-                placeholder="No cap" className={field} />
+              <label htmlFor="cp-start" className={labelCls}>Valid from *</label>
+              <input id="cp-start" type="date" value={form.startDate} onChange={e => f('startDate', e.target.value)} className={fieldCls} />
             </div>
-          )}
-          <div>
-            <label htmlFor="cp-min" className={lbl}>Minimum bill (Rs)</label>
-            <input id="cp-min" type="number" min={0} step="0.01" value={form.minPurchaseAmount} onChange={e => f('minPurchaseAmount', e.target.value)}
-              placeholder="None" className={field} />
-            <p className="mt-0.5 text-[11px] text-gray-400">Also sets lucky-draw entries: one per full multiple of this amount.</p>
-          </div>
-          <div>
-            <label htmlFor="cp-start" className={lbl}>Valid from *</label>
-            <input id="cp-start" type="date" value={form.startDate} onChange={e => f('startDate', e.target.value)} className={field} />
-          </div>
-          <div>
-            <label htmlFor="cp-end" className={lbl}>Valid until *</label>
-            <input id="cp-end" type="date" value={form.endDate} onChange={e => f('endDate', e.target.value)} className={field} />
-          </div>
-          <div>
-            <label htmlFor="cp-limit" className={lbl}>Total uses</label>
-            <input id="cp-limit" type="number" min={1} step={1} value={form.usageLimit} onChange={e => f('usageLimit', e.target.value)}
-              placeholder="Unlimited" className={field} />
-          </div>
-          <div>
-            <label htmlFor="cp-per" className={lbl}>Uses per customer</label>
-            <input id="cp-per" type="number" min={1} step={1} value={form.perCustomerLimit} onChange={e => f('perCustomerLimit', e.target.value)}
-              placeholder="Unlimited" className={field} />
-          </div>
-          <div className="md:col-span-2">
-            <span className={lbl}>Only for customer</span>
-            <CustomerSearch value={form.customer as Customer | null} onSelect={c => f('customer', c)} placeholder="Anyone (search to restrict)" />
-          </div>
-          <label className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
-            <input type="checkbox" checked={form.active} onChange={e => f('active', e.target.checked)} /> Active
-          </label>
+            <div>
+              <label htmlFor="cp-end" className={labelCls}>Valid until *</label>
+              <input id="cp-end" type="date" value={form.endDate} onChange={e => f('endDate', e.target.value)} className={fieldCls} />
+            </div>
+            <div>
+              <label htmlFor="cp-limit" className={labelCls}>Total uses</label>
+              <input id="cp-limit" type="number" min={1} step={1} value={form.usageLimit} onChange={e => f('usageLimit', e.target.value)}
+                placeholder="Unlimited" className={fieldCls} />
+            </div>
+            <div>
+              <label htmlFor="cp-per" className={labelCls}>Uses per customer</label>
+              <input id="cp-per" type="number" min={1} step={1} value={form.perCustomerLimit} onChange={e => f('perCustomerLimit', e.target.value)}
+                placeholder="Unlimited" className={fieldCls} />
+            </div>
+            <div>
+              <label htmlFor="cp-min" className={labelCls}>Minimum bill (Rs)</label>
+              <input id="cp-min" type="number" min={0} step="0.01" value={form.minPurchaseAmount} onChange={e => f('minPurchaseAmount', e.target.value)}
+                placeholder="None" className={fieldCls} />
+            </div>
+            <div className="col-span-2 sm:col-span-3">
+              <span className={labelCls}>Only for customer</span>
+              <CustomerSearch value={form.customer as Customer | null} onSelect={c => f('customer', c)} placeholder="Anyone (search to restrict)" />
+            </div>
+            <p className={`col-span-full -mt-1.5 ${hintCls}`}>The minimum bill also sets lucky-draw entries: one per full multiple of it.</p>
+          </fieldset>
         </div>
-        <div className="flex justify-end gap-2 pt-4">
-          <button type="button" onClick={() => setEditing(null)}
-            className="h-8 px-3 text-[13px] border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-          <button type="button" onClick={save} disabled={saving}
-            className="h-8 px-3 text-[13px] font-medium bg-primary-600 hover:bg-primary-700 text-white rounded-md inline-flex items-center gap-1.5">
-            {saving && <Loader2 size={13} className="animate-spin" />} Save coupon
-          </button>
+
+        <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t border-gray-200 dark:border-gray-700">
+          <label className="inline-flex items-center gap-2 text-[13px] text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+            <input type="checkbox" checked={form.active} onChange={e => f('active', e.target.checked)} className="w-3.5 h-3.5 accent-primary-600" /> Active
+          </label>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setEditing(null)}
+              className={btnSecondaryCls}>Cancel</button>
+            <button type="button" onClick={save} disabled={saving}
+              className={btnPrimaryCls}>
+              {saving && <Loader2 size={13} className="animate-spin" />} Save coupon
+            </button>
+          </div>
         </div>
       </Modal>
 

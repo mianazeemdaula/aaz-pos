@@ -1,6 +1,6 @@
 [package]
 name = "aazifypos"
-version = "1.0.5"
+version = "1.0.6"
 description = "Aazify POS Desktop App"
 authors = ["Aazify"]
 edition = "2021"

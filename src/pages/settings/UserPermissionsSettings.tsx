@@ -10,6 +10,7 @@ import type { UserPermissions } from '../../contexts/SettingsContext';
 import { userService, settingsService } from '../../services/pos.service';
 import type { User } from '../../types/pos';
 import { SettingsHeader } from './SettingsHeader';
+import { controlCls } from '../../components/ui/formClasses';
 import { AdminOnly } from './AdminOnly';
 
 export function UserPermissionsSettings() {
@@ -68,7 +69,7 @@ export function UserPermissionsSettings() {
 
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400">User</label>
+            <label className="text-[13px] font-medium text-gray-600 dark:text-gray-400">User</label>
             <select
               value={selectedUserId ?? ''}
               onChange={async (e) => {
@@ -83,7 +84,7 @@ export function UserPermissionsSettings() {
                   setUserPermissions(defaultPermissions(selectedUser?.role));
                 }
               }}
-              className="px-2.5 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100"
+              className={`${controlCls} min-w-[16rem]`}
             >
               {users.map(u => (
                 <option key={u.id} value={u.id}>{u.name} ({u.username} — {u.role})</option>

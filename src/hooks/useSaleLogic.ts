@@ -11,7 +11,7 @@ import { type SaleInvoiceData } from '../utils/invoices';
 import { loadThermalConfig, openCashDrawer, shouldOpenDrawerForSale } from '../utils/thermalPrinter';
 import type { Product, ProductVariant, Customer, Account, HeldSale, Promotion, CouponCheck } from '../types/pos';
 import type { CartItem, PriceType, DiscountType } from '../components/sale/types';
-import { getVariantPrice, computeLine, computeCartProfit, parseError, round2 } from '../components/sale/types';
+import { getVariantPrice, availablePriceType, computeLine, computeCartProfit, parseError, round2 } from '../components/sale/types';
 import {
   hasAnyReturnLine,
   resolveParentSaleId,
@@ -186,7 +186,9 @@ export function useSaleLogic() {
   }, []);
 
   const addToCart = useCallback(
-    (product: Product, variant: ProductVariant, priceType: PriceType = 'MRP') => {
+    (product: Product, variant: ProductVariant, requested?: PriceType) => {
+      // New lines start on the customer's default rate unless the caller chose one.
+      const priceType = availablePriceType(variant, requested ?? customer?.defaultPriceType ?? 'MRP', product);
       const enrichedVariant = { ...variant, product };
       setCart(prev => {
         const idx = prev.findIndex(i => i.variant.id === variant.id);
@@ -218,7 +220,7 @@ export function useSaleLogic() {
       // clearing it again here would wipe the next barcode being scanned.
       setTimeout(() => barcodeRef.current?.focus(), 30);
     },
-    [returnMode, saleDefaultDiscountType]
+    [returnMode, saleDefaultDiscountType, customer?.defaultPriceType]
   );
 
   const handleBarcodeEnter = useCallback(
@@ -288,6 +290,29 @@ export function useSaleLogic() {
         return { ...item, variant: enrichedVariant, price: getVariantPrice(newVariant, item.priceType, item.product) };
       })
     );
+  };
+
+  // A customer with a default rate, picked after lines are in the cart, asks
+  // before repricing them; the cashier can keep the current prices.
+  const [rateConfirm, setRateConfirm] = useState<{ customer: Customer; count: number } | null>(null);
+
+  const selectCustomer = (c: Customer | null) => {
+    setCustomer(c);
+    const pt = c?.defaultPriceType;
+    if (!c || !pt) return;
+    const differing = cart.filter(i => i.priceType !== availablePriceType(i.variant, pt, i.product)).length;
+    if (differing > 0) setRateConfirm({ customer: c, count: differing });
+  };
+
+  const applyCustomerRates = () => {
+    const pt = rateConfirm?.customer.defaultPriceType;
+    if (pt) {
+      setCart(prev => prev.map(item => {
+        const next = availablePriceType(item.variant, pt, item.product);
+        return { ...item, priceType: next, price: getVariantPrice(item.variant, next, item.product) };
+      }));
+    }
+    setRateConfirm(null);
   };
 
   const changePriceType = (idx: number, pt: PriceType) => {
@@ -767,6 +792,10 @@ export function useSaleLogic() {
     addToCart,
     customer,
     setCustomer,
+    selectCustomer,
+    rateConfirm,
+    setRateConfirm,
+    applyCustomerRates,
     note,
     setNote,
     invoiceDiscount,

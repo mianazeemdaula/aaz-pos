@@ -6,7 +6,7 @@ import { useGlobalSettings } from '../../contexts/SettingsContext';
 import { FBR_CONFIG } from '../../config/api';
 import { fbrService } from '../../services/fbr.service';
 import { SettingsHeader } from './SettingsHeader';
-import { inputCls, labelCls } from './formStyles';
+import { btnGhostCls, pageCls, inputCls, labelCls } from './formStyles';
 
 const LS_FBR = 'pos_fbr_settings';
 interface FbrSettingsState { url?: string; enabled: boolean; posId?: number; }
@@ -61,7 +61,7 @@ export function FbrSettings() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={pageCls}>
       <SettingsHeader />
 
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 space-y-4">
@@ -117,7 +117,7 @@ export function FbrSettings() {
               type="button"
               onClick={testFbrConnection}
               disabled={testingFbr}
-              className="px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 font-medium rounded-md text-xs border border-gray-300 dark:border-gray-600 flex items-center gap-1.5 transition-colors"
+              className={btnGhostCls}
             >
               {testingFbr ? <Loader2 size={14} className="animate-spin" /> : <ShieldCheck size={14} />} Test FBR Gateway Connection
             </button>

@@ -8,10 +8,11 @@ interface ConfirmDialogProps {
   title: string;
   message: ReactNode;
   confirmLabel?: string;
+  cancelLabel?: string;
   variant?: 'danger' | 'default';
 }
 
-export function ConfirmDialog({ open, onConfirm, onCancel, title, message, confirmLabel = 'Confirm', variant = 'default' }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onConfirm, onCancel, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', variant = 'default' }: ConfirmDialogProps) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -32,7 +33,7 @@ export function ConfirmDialog({ open, onConfirm, onCancel, title, message, confi
         <div className="flex justify-end gap-2 px-4 py-3 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-150 dark:border-gray-750 rounded-b-lg">
           <button type="button" onClick={onCancel}
             className="h-8 px-3 text-[13px] font-medium border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-750">
-            Cancel
+            {cancelLabel}
           </button>
           <button type="button" onClick={onConfirm} autoFocus
             className={`h-8 px-3 text-[13px] rounded-md text-white font-semibold ${variant === 'danger' ? 'bg-red-600 hover:bg-red-700' : 'bg-primary-600 hover:bg-primary-700'}`}>

@@ -46,7 +46,7 @@ export function SaleCartTable({
 
   return (
     <div className="flex-1 overflow-auto min-h-0">
-      <table className="table-raw w-full min-w-[860px] table-fixed text-[13px] border-separate border-spacing-0">
+      <table className="table-raw w-full min-w-[890px] table-fixed text-[13px] border-separate border-spacing-0">
         <thead>
           <tr>
             <th className={`${posTable.th} w-8 text-center`}>#</th>
@@ -56,7 +56,7 @@ export function SaleCartTable({
             <th className={`${posTable.th} text-right w-24`}>Price</th>
             <th className={`${posTable.th} text-right w-28`}>Discount</th>
             <th className={`${posTable.th} text-right w-16`}>Tax</th>
-            <th className={`${posTable.th} text-left w-24`}>Rate</th>
+            <th className={`${posTable.th} text-left w-32`}>Rate</th>
             <th className={`${posTable.th} text-right w-28`}>Total</th>
             <th className={`${posTable.th} w-9`}><span className="sr-only">Remove</span></th>
           </tr>

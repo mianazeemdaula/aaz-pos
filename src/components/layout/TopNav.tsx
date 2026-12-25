@@ -20,7 +20,7 @@ export type NavLeaf = { label: string; icon: NavIcon; path: string; perm?: Permi
  * enough destinations to need structure — a menu split into labelled sections.
  */
 export type NavEntry =
-    | { kind: 'link'; label: string; icon: NavIcon; path: string; perm?: PermissionModule }
+    | { kind: 'link'; label: string; icon: NavIcon; path: string; perm?: PermissionModule; iconOnly?: boolean }
     | { kind: 'menu'; label: string; icon: NavIcon; items: NavLeaf[] }
     | { kind: 'sections'; label: string; icon: NavIcon; perm?: PermissionModule; columns: number; sections: { heading: string; items: NavLeaf[] }[] };
 
@@ -31,7 +31,6 @@ export type NavEntry =
  */
 export const NAV: NavEntry[] = [
     { kind: 'link', label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard', perm: 'dashboard' },
-    { kind: 'link', label: 'Assistant', icon: Sparkles, path: '/assistant', perm: 'dashboard' },
     {
         kind: 'menu', label: 'Sell', icon: ShoppingCart, items: [
             { label: 'New Sale', icon: ShoppingCart, path: '/sale', perm: 'sales' },
@@ -95,11 +94,13 @@ export const NAV: NavEntry[] = [
             { label: 'Thermal Printer', icon: Printer, path: '/settings/thermal' },
             { label: 'FBR Fiscal Gateway', icon: ShieldCheck, path: '/settings/fbr' },
             { label: 'Sales & Inventory Rules', icon: ShoppingCart, path: '/settings/sales', perm: 'settings' },
+            { label: 'Loyalty', icon: Gift, path: '/settings/loyalty', perm: 'settings' },
             { label: 'Database Backup', icon: Database, path: '/settings/database', perm: 'settings' },
             { label: 'User Permissions', icon: Users, path: '/settings/user-permissions', perm: 'settings' },
             { label: 'Users', icon: User, path: '/users', perm: 'users' },
         ],
     },
+    { kind: 'link', label: 'Assistant', icon: Sparkles, path: '/assistant', perm: 'dashboard', iconOnly: true },
 ];
 
 /** Paths whose children are separate destinations, so they must match exactly. */
@@ -220,12 +221,14 @@ export function TopNav({ onChangePassword }: TopNavProps) {
                                 <Link
                                     key={entry.path}
                                     to={entry.path}
+                                    aria-label={entry.iconOnly ? entry.label : undefined}
+                                    title={entry.iconOnly ? entry.label : undefined}
                                     className={`${itemBase} ${active
                                         ? 'bg-gray-750 text-white'
                                         : 'text-gray-300 hover:bg-gray-800 hover:text-white'}`}
                                 >
-                                    <entry.icon size={14} className={active ? 'text-primary-400' : 'text-gray-400'} />
-                                    {entry.label}
+                                    <entry.icon size={entry.iconOnly ? 16 : 14} className={active ? 'text-primary-400' : 'text-gray-400'} />
+                                    {!entry.iconOnly && entry.label}
                                 </Link>
                             );
                         }

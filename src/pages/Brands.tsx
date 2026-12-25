@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, Plus, Pencil, Trash2, Loader2, Upload, Download } from 'lucide-react';
 import { brandService, dataService } from '../services/pos.service';
 import { Modal } from '../components/ui/Modal';
+import { fieldCls, textareaCls, labelCls, footerCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Pagination } from '../components/ui/Pagination';
 import type { Brand } from '../types/pos';
@@ -117,23 +118,21 @@ export function Brands() {
         {(() => { const totalPages = Math.ceil(total / PAGE_SIZE); return totalPages > 1 ? <Pagination currentPage={page} totalPages={totalPages} totalItems={total} itemsPerPage={PAGE_SIZE} onPageChange={setPage} /> : null; })()}
       </div>
       <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Brand' : 'Add Brand'} size="sm">
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Name *</label>
-            <input value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <label htmlFor="brand-name" className={labelCls}>Name *</label>
+            <input id="brand-name" autoFocus value={form.name ?? ''} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className={fieldCls} />
           </div>
           <div>
-            <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Description</label>
-            <textarea value={form.description ?? ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 resize-none outline-none focus:ring-2 focus:ring-primary-500" />
+            <label htmlFor="brand-desc" className={labelCls}>Description</label>
+            <textarea id="brand-desc" value={form.description ?? ''} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} className={textareaCls} />
           </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setModal(null)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={save} disabled={saving || !form.name} className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5">
-              {saving && <Loader2 size={13} className="animate-spin" />} Save
-            </button>
-          </div>
+        </div>
+        <div className={footerCls}>
+          <button onClick={() => setModal(null)} className={btnSecondaryCls}>Cancel</button>
+          <button onClick={save} disabled={saving || !form.name} className={btnPrimaryCls}>
+            {saving && <Loader2 size={13} className="animate-spin" />} Save
+          </button>
         </div>
       </Modal>
       <ConfirmDialog open={!!confirm} title="Delete Brand" message="Delete this brand?" variant="danger" confirmLabel="Delete" onConfirm={del} onCancel={() => setConfirm(null)} />

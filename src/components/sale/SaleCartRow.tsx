@@ -62,7 +62,8 @@ export function SaleCartRow({
   const hasWholesale = item.variant.wholesale != null;
   // Selling at cost is a price override, so only users who may change prices get it.
   const costPrice = roundedCostPrice(item.variant, item.product);
-  const hasCost = allowPriceChange && costPrice > 0;
+  // A customer's default can put a line on Cost for any cashier; it must still show.
+  const hasCost = (allowPriceChange || item.priceType === 'Cost') && costPrice > 0;
   const isReturn = item.qty < 0;
   const td = posTable.td;
 

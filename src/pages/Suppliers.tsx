@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useListParams } from '../hooks/useListParams';
 import { supplierService, dataService } from '../services/pos.service';
 import { Modal } from '../components/ui/Modal';
+import { fieldCls, textareaCls, labelCls, sectionCls, legendCls, footerCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { formatPhone, handlePhoneInput } from '../utils/formatters';
 import type { Supplier } from '../types/pos';
@@ -74,6 +75,9 @@ export function Suppliers() {
   const totalPages = Math.ceil(total / PAGE_SIZE);
   const f = (key: keyof Supplier | 'openingBalance' | 'openingBalanceType', val: unknown) => setForm(p => ({ ...p, [key]: val }));
 
+  // The opening balance starts the ledger, so it can't change once the party exists.
+  const locked = modal?.mode === 'edit';
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -136,64 +140,55 @@ export function Suppliers() {
           <Pagination currentPage={page} totalPages={totalPages} totalItems={total} itemsPerPage={PAGE_SIZE} onPageChange={setPage} />
         )}
       </div>
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Supplier' : 'Add Supplier'} size="md">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Supplier' : 'Add Supplier'} size="2xl">
+        <div className="space-y-4">
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Supplier</legend>
             <div className="col-span-2">
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Name *</label>
-              <input value={form.name ?? ''} onChange={e => f('name', e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+              <label htmlFor="pt-name" className={labelCls}>Name *</label>
+              <input id="pt-name" autoFocus value={form.name ?? ''} onChange={e => f('name', e.target.value)} className={fieldCls} />
             </div>
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Phone</label>
-              <input value={form.phone ? handlePhoneInput(form.phone).display : ''} onChange={e => { const { raw } = handlePhoneInput(e.target.value); f('phone', raw); }} placeholder="03xx-xxxxxxx" className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Email</label>
-              <input type="email" value={form.email ?? ''} onChange={e => f('email', e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">NTN</label>
-              <input value={form.ntn ?? ''} onChange={e => f('ntn', e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">City</label>
-              <input value={form.city ?? ''} onChange={e => f('city', e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-            {modal?.mode === 'edit' ? (
-              <>
-                <div>
-                  <label className="text-xs font-medium text-gray-400 dark:text-gray-500 block mb-1">Opening Balance <span className="text-xs text-gray-400 font-normal">(Locked)</span></label>
-                  <input type="number" disabled value={form.openingBalance ?? 0}
-                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700/60 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed select-none" />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-400 dark:text-gray-500 block mb-1">Balance Type <span className="text-xs text-gray-400 font-normal">(Locked)</span></label>
-                  <select disabled value={form.openingBalanceType ?? 'CREDIT'}
-                    className="w-full px-3 py-2 text-sm border border-gray-200 dark:border-gray-700/60 rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-400 dark:text-gray-500 cursor-not-allowed select-none">
-                    <option value="CREDIT">Payable (Credit)</option>
-                    <option value="DEBIT">Receivable (Debit)</option>
-                  </select>
-                </div>
-              </>
-            ) : (
-              <>
-                <div>
-                  <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Opening Balance</label>
-                  <input type="number" value={form.openingBalance ?? 0} onChange={e => f('openingBalance', Number(e.target.value))}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
-                </div>
-                <div>
-                  <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Balance Type</label>
-                  <select value={form.openingBalanceType ?? 'CREDIT'} onChange={e => f('openingBalanceType', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
-                    <option value="CREDIT">Payable (Credit)</option>
-                    <option value="DEBIT">Receivable (Debit)</option>
-                  </select>
-                </div>
-              </>
-            )}
-            <div className="col-span-2"><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Address</label>
-              <textarea value={form.address ?? ''} onChange={e => f('address', e.target.value)} rows={2} className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 resize-none outline-none focus:ring-2 focus:ring-primary-500" /></div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setModal(null)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={save} disabled={saving || !form.name} className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5">
-              {saving && <Loader2 size={13} className="animate-spin" />} Save
-            </button>
-          </div>
+            <div>
+              <label htmlFor="pt-phone" className={labelCls}>Phone</label>
+              <input id="pt-phone" value={form.phone ? handlePhoneInput(form.phone).display : ''} onChange={e => { const { raw } = handlePhoneInput(e.target.value); f('phone', raw); }} placeholder="03xx-xxxxxxx" className={fieldCls} />
+            </div>
+            <div>
+              <label htmlFor="pt-ntn" className={labelCls}>NTN</label>
+              <input id="pt-ntn" value={form.ntn ?? ''} onChange={e => f('ntn', e.target.value)} className={fieldCls} />
+            </div>
+            <div className="col-span-2">
+              <label htmlFor="pt-email" className={labelCls}>Email</label>
+              <input id="pt-email" type="email" value={form.email ?? ''} onChange={e => f('email', e.target.value)} className={fieldCls} />
+            </div>
+            <div className="col-span-2">
+              <label htmlFor="pt-city" className={labelCls}>City</label>
+              <input id="pt-city" value={form.city ?? ''} onChange={e => f('city', e.target.value)} className={fieldCls} />
+            </div>
+            <div className="col-span-full">
+              <label htmlFor="pt-addr" className={labelCls}>Address</label>
+              <textarea id="pt-addr" value={form.address ?? ''} onChange={e => f('address', e.target.value)} rows={2} className={textareaCls} />
+            </div>
+          </fieldset>
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Account</legend>
+            <div>
+              <label htmlFor="pt-ob" className={labelCls}>Opening balance{locked && ' (locked)'}</label>
+              <input id="pt-ob" type="number" disabled={locked} value={form.openingBalance ?? 0} onChange={e => f('openingBalance', Number(e.target.value))} className={fieldCls} />
+            </div>
+            <div>
+              <label htmlFor="pt-obt" className={labelCls}>Balance type{locked && ' (locked)'}</label>
+              <select id="pt-obt" disabled={locked} value={form.openingBalanceType ?? 'CREDIT'} onChange={e => f('openingBalanceType', e.target.value)} className={fieldCls}>
+                <option value="CREDIT">Payable (Credit)</option>
+                <option value="DEBIT">Receivable (Debit)</option>
+              </select>
+            </div>
+          </fieldset>
+        </div>
+        <div className={footerCls}>
+          <button onClick={() => setModal(null)} className={btnSecondaryCls}>Cancel</button>
+          <button onClick={save} disabled={saving || !form.name} className={btnPrimaryCls}>
+            {saving && <Loader2 size={13} className="animate-spin" />} Save
+          </button>
         </div>
       </Modal>
       <ConfirmDialog open={!!confirm} title="Delete Supplier" message="Delete this supplier?" variant="danger" confirmLabel="Delete" onConfirm={del} onCancel={() => setConfirm(null)} />

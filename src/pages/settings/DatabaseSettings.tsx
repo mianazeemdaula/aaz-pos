@@ -13,7 +13,7 @@ import {
 } from '../../services/backup.service';
 import { SettingsHeader } from './SettingsHeader';
 import { AdminOnly } from './AdminOnly';
-import { inputCls, labelCls } from './formStyles';
+import { pageCls, inputCls, labelCls } from './formStyles';
 
 export function DatabaseSettings() {
   const { user } = useAuth();
@@ -145,7 +145,7 @@ export function DatabaseSettings() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={pageCls}>
       <SettingsHeader />
 
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 space-y-4">

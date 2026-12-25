@@ -4,6 +4,7 @@ import { Pagination } from '../components/ui/Pagination';
 import { expenseService, recurringExpenseService, accountService } from '../services/pos.service';
 import { AccountSelect } from '../components/ui/AccountSelect';
 import { Modal } from '../components/ui/Modal';
+import { controlCls, fieldCls, textareaCls, labelCls, sectionCls, legendCls, footerCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import type { Expense, RecurringExpense, Account } from '../types/pos';
 
@@ -14,6 +15,9 @@ type Tab = 'expenses' | 'recurring';
 export function Expenses() {
   const [tab, setTab] = useState<Tab>('expenses');
   const [addTrigger, setAddTrigger] = useState(0);
+  // Reset on tab change: the list that mounts would otherwise read a non-zero
+  // trigger left from the other tab and open its add form unasked.
+  const switchTab = (t: Tab) => { setTab(t); setAddTrigger(0); };
 
   return (
     <div className="space-y-3">
@@ -21,11 +25,11 @@ export function Expenses() {
         <h1 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">Expenses</h1>
         <div className="flex items-center gap-3">
           <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-0.5">
-            <button onClick={() => setTab('expenses')}
+            <button onClick={() => switchTab('expenses')}
               className={`px-4 py-1.5 text-sm rounded-md transition-all font-medium ${tab === 'expenses' ? 'bg-white dark:bg-gray-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
               Expenses
             </button>
-            <button onClick={() => setTab('recurring')}
+            <button onClick={() => switchTab('recurring')}
               className={`px-4 py-1.5 text-sm rounded-md transition-all font-medium ${tab === 'recurring' ? 'bg-white dark:bg-gray-700 text-primary-600 dark:text-primary-400 shadow-sm' : 'text-gray-500 dark:text-gray-400 hover:text-gray-700'}`}>
               Recurring
             </button>
@@ -95,9 +99,9 @@ function ExpensesList({ addTrigger }: { addTrigger: number }) {
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
         <div className="p-3 border-b border-gray-200 dark:border-gray-700">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={q} onChange={e => { setQ(e.target.value); setPage(1); }} placeholder="Search expenses..."
-              className="w-full pl-9 pr-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input value={q} onChange={e => { setQ(e.target.value); setPage(1); }} placeholder="Search expenses..." aria-label="Search expenses"
+              className={`${fieldCls} !pl-9`} />
           </div>
         </div>
         {loading ? <div className="flex justify-center py-10"><Loader2 size={20} className="text-primary-600 animate-spin" /></div>
@@ -131,33 +135,38 @@ function ExpensesList({ addTrigger }: { addTrigger: number }) {
           <Pagination currentPage={page} totalPages={totalPages} totalItems={total} itemsPerPage={PAGE_SIZE} onPageChange={setPage} />
         )}
       </div>
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Expense' : 'Add Expense'} size="sm">
-        <div className="space-y-3">
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Description *</label>
-            <input value={form.description ?? ''} onChange={e => f('description', e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount *</label>
-              <input type="number" value={form.amount ?? 0} min={0} step="0.01" onChange={e => f('amount', Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-            <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Date</label>
-              <input type="date" value={String(form.date ?? '').slice(0, 10)} onChange={e => f('date', e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Expense' : 'Add Expense'} size="md">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+          <div className="col-span-2">
+            <label htmlFor="exp-desc" className={labelCls}>Description *</label>
+            <input id="exp-desc" autoFocus value={form.description ?? ''} onChange={e => f('description', e.target.value)} className={fieldCls} />
           </div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Category</label>
-            <input value={form.category ?? ''} onChange={e => f('category', e.target.value)} placeholder="e.g. Rent, Utilities..."
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" /></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Account</label>
-            <AccountSelect value={form.accountId} onChange={id => f('accountId', id)} /></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Note</label>
-            <textarea value={form.note ?? ''} onChange={e => f('note', e.target.value)} rows={2}
-              className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 resize-none outline-none focus:ring-2 focus:ring-primary-500" /></div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setModal(null)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={save} disabled={saving || !form.description || !form.amount} className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5">
-              {saving && <Loader2 size={13} className="animate-spin" />} Save
-            </button>
+          <div>
+            <label htmlFor="exp-amount" className={labelCls}>Amount (Rs) *</label>
+            <input id="exp-amount" type="number" value={form.amount ?? 0} min={0} step="0.01" onChange={e => f('amount', Number(e.target.value))} className={fieldCls} />
           </div>
+          <div>
+            <label htmlFor="exp-date" className={labelCls}>Date</label>
+            <input id="exp-date" type="date" value={String(form.date ?? '').slice(0, 10)} onChange={e => f('date', e.target.value)} className={fieldCls} />
+          </div>
+          <div>
+            <label htmlFor="exp-cat" className={labelCls}>Category</label>
+            <input id="exp-cat" value={form.category ?? ''} onChange={e => f('category', e.target.value)} placeholder="e.g. Rent, Utilities..." className={fieldCls} />
+          </div>
+          <div>
+            <span className={labelCls}>Account</span>
+            <AccountSelect value={form.accountId} onChange={id => f('accountId', id)} />
+          </div>
+          <div className="col-span-2">
+            <label htmlFor="exp-note" className={labelCls}>Note</label>
+            <textarea id="exp-note" value={form.note ?? ''} onChange={e => f('note', e.target.value)} rows={2} className={textareaCls} />
+          </div>
+        </div>
+        <div className={footerCls}>
+          <button onClick={() => setModal(null)} className={btnSecondaryCls}>Cancel</button>
+          <button onClick={save} disabled={saving || !form.description || !form.amount} className={btnPrimaryCls}>
+            {saving && <Loader2 size={13} className="animate-spin" />} Save
+          </button>
         </div>
       </Modal>
       <ConfirmDialog open={!!confirm} title="Delete Expense" message="Delete this expense record?" variant="danger" confirmLabel="Delete" onConfirm={del} onCancel={() => setConfirm(null)} />
@@ -225,17 +234,16 @@ function RecurringList({ addTrigger }: { addTrigger: number }) {
     catch (e: unknown) { alert(e instanceof Error ? e.message : 'Error'); } finally { setConfirm(null); }
   };
   const totalPages = Math.ceil(total / PAGE_SIZE);
-  const inp = 'w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500';
 
   return (
     <div className="space-y-3">
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
         <div className="p-3 border-b border-gray-200 dark:border-gray-700 flex gap-2 flex-wrap">
           <div className="relative flex-1 min-w-45">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={q} onChange={e => { setQ(e.target.value); setPage(1); }} placeholder="Search..." className="w-full pl-9 pr-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
+            <input value={q} onChange={e => { setQ(e.target.value); setPage(1); }} placeholder="Search..." aria-label="Search recurring expenses" className={`${fieldCls} !pl-9`} />
           </div>
-          <select value={filterFreq} onChange={e => { setFilterFreq(e.target.value); setPage(1); }} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none">
+          <select aria-label="Frequency filter" value={filterFreq} onChange={e => { setFilterFreq(e.target.value); setPage(1); }} className={`${controlCls} w-44`}>
             <option value="">All Frequencies</option>
             {FREQUENCIES.map(f => <option key={f} value={f}>{f}</option>)}
           </select>
@@ -261,22 +269,56 @@ function RecurringList({ addTrigger }: { addTrigger: number }) {
                 </tr>))}</tbody></table></div>)}
         {totalPages > 1 && <Pagination currentPage={page} totalPages={totalPages} totalItems={total} itemsPerPage={PAGE_SIZE} onPageChange={setPage} />}
       </div>
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Recurring Expense' : 'Add Recurring Expense'} size="md">
-        <div className="space-y-3"><div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2"><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Name *</label><input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className={inp} placeholder="e.g. Office Rent" /></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Category *</label><input value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} className={inp} placeholder="e.g. Utilities" /></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount *</label><input type="number" value={form.amount} min={0} onChange={e => setForm(p => ({ ...p, amount: Number(e.target.value) }))} className={inp} /></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Frequency</label><select value={form.frequency} onChange={e => setForm(p => ({ ...p, frequency: e.target.value as RecurringExpense['frequency'] }))} className={inp}>{FREQUENCIES.map(f => <option key={f} value={f}>{f}</option>)}</select></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Account</label><select value={form.accountId ?? ''} onChange={e => setForm(p => ({ ...p, accountId: e.target.value ? Number(e.target.value) : undefined }))} className={inp}><option value="">None</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Start Date *</label><input type="date" value={form.startDate} onChange={e => setForm(p => ({ ...p, startDate: e.target.value }))} className={inp} /></div>
-          <div><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">End Date</label><input type="date" value={form.endDate} onChange={e => setForm(p => ({ ...p, endDate: e.target.value }))} className={inp} /></div>
-          <div className="col-span-2"><label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Description</label><textarea value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} className={`${inp} resize-none`} placeholder="Optional description" /></div>
-          <div className="col-span-2"><label className="flex items-center gap-2 cursor-pointer"><input type="checkbox" checked={form.active} onChange={e => setForm(p => ({ ...p, active: e.target.checked }))} className="rounded" /><span className="text-sm text-gray-700 dark:text-gray-300">Active</span></label></div>
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Recurring Expense' : 'Add Recurring Expense'} size="2xl">
+        <div className="space-y-4">
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Expense</legend>
+            <div className="col-span-2">
+              <label htmlFor="rec-name" className={labelCls}>Name *</label>
+              <input id="rec-name" autoFocus value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} className={fieldCls} placeholder="e.g. Office Rent" />
+            </div>
+            <div>
+              <label htmlFor="rec-cat" className={labelCls}>Category *</label>
+              <input id="rec-cat" value={form.category} onChange={e => setForm(p => ({ ...p, category: e.target.value }))} className={fieldCls} placeholder="e.g. Utilities" />
+            </div>
+            <div>
+              <label htmlFor="rec-amount" className={labelCls}>Amount (Rs) *</label>
+              <input id="rec-amount" type="number" value={form.amount} min={0} onChange={e => setForm(p => ({ ...p, amount: Number(e.target.value) }))} className={fieldCls} />
+            </div>
+            <div className="col-span-full">
+              <label htmlFor="rec-desc" className={labelCls}>Description</label>
+              <textarea id="rec-desc" value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} rows={2} className={textareaCls} placeholder="Optional description" />
+            </div>
+          </fieldset>
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Schedule</legend>
+            <div>
+              <label htmlFor="rec-freq" className={labelCls}>Frequency</label>
+              <select id="rec-freq" value={form.frequency} onChange={e => setForm(p => ({ ...p, frequency: e.target.value as RecurringExpense['frequency'] }))} className={fieldCls}>{FREQUENCIES.map(f => <option key={f} value={f}>{f}</option>)}</select>
+            </div>
+            <div>
+              <label htmlFor="rec-acc" className={labelCls}>Account</label>
+              <select id="rec-acc" value={form.accountId ?? ''} onChange={e => setForm(p => ({ ...p, accountId: e.target.value ? Number(e.target.value) : undefined }))} className={fieldCls}><option value="">None</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+            </div>
+            <div>
+              <label htmlFor="rec-start" className={labelCls}>Start date *</label>
+              <input id="rec-start" type="date" value={form.startDate} onChange={e => setForm(p => ({ ...p, startDate: e.target.value }))} className={fieldCls} />
+            </div>
+            <div>
+              <label htmlFor="rec-end" className={labelCls}>End date</label>
+              <input id="rec-end" type="date" value={form.endDate} onChange={e => setForm(p => ({ ...p, endDate: e.target.value }))} className={fieldCls} />
+            </div>
+          </fieldset>
         </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button onClick={() => setModal(null)} className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700">Cancel</button>
-            <button onClick={save} disabled={saving || !form.name?.trim() || !form.category?.trim() || !form.amount} className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5">{saving && <Loader2 size={13} className="animate-spin" />} Save</button>
-          </div></div>
+        <div className={`${footerCls} !justify-between items-center`}>
+          <label className="inline-flex items-center gap-2 text-[13px] text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+            <input type="checkbox" checked={form.active} onChange={e => setForm(p => ({ ...p, active: e.target.checked }))} className="w-3.5 h-3.5 accent-primary-600" /> Active
+          </label>
+          <div className="flex gap-2">
+            <button onClick={() => setModal(null)} className={btnSecondaryCls}>Cancel</button>
+            <button onClick={save} disabled={saving || !form.name?.trim() || !form.category?.trim() || !form.amount} className={btnPrimaryCls}>{saving && <Loader2 size={13} className="animate-spin" />} Save</button>
+          </div>
+        </div>
       </Modal>
       <ConfirmDialog open={!!confirm} title="Delete Recurring Expense" message="Delete this recurring expense?" variant="danger" confirmLabel="Delete" onConfirm={del} onCancel={() => setConfirm(null)} />
     </div>

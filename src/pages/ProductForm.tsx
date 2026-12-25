@@ -32,30 +32,29 @@ function ImageUpload({ value, onChange, onToast }: { value: string; onChange: (u
     const imgSrc = value ? (value.startsWith('http') ? value : `${serverOrigin}${value}`) : '';
 
     return (
-        // A square well with the control beneath it, so the image column keeps a
-        // fixed footprint next to the field grid instead of reflowing it.
-        <div className="flex flex-col gap-2 w-full max-w-[176px]">
-            <div className="relative w-full aspect-square rounded-md border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900/40 overflow-hidden grid place-items-center">
-                {imgSrc ? (
-                    <>
-                        <img src={imgSrc} alt="Product" className="w-full h-full object-cover" />
-                        <button type="button" onClick={() => onChange('')} title="Remove image"
-                            className="absolute top-1 right-1 p-1 bg-red-600 text-white rounded-sm hover:bg-red-700">
-                            <X size={11} />
-                        </button>
-                    </>
-                ) : (
-                    <div className="flex flex-col items-center gap-1 text-gray-400">
-                        <Upload size={18} />
-                        <span className="text-[10px]">No image</span>
-                    </div>
-                )}
-            </div>
+        // The well is the picker: click it to choose or change the image. Sized
+        // to the two field rows beside it so the section has no dead space.
+        <div className="relative w-24 h-24 shrink-0">
             <button type="button" onClick={() => fileRef.current?.click()} disabled={uploading}
-                className="w-full flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50">
-                {uploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
-                {uploading ? 'Uploading...' : value ? 'Change' : 'Select Image'}
+                title={value ? 'Change image' : 'Select image'} aria-label={value ? 'Change image' : 'Select image'}
+                className="w-full h-full rounded-md border border-dashed border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900/40 overflow-hidden grid place-items-center hover:border-primary-400 disabled:opacity-60">
+                {uploading ? (
+                    <Loader2 size={18} className="animate-spin text-gray-400" />
+                ) : imgSrc ? (
+                    <img src={imgSrc} alt="Product" className="w-full h-full object-cover" />
+                ) : (
+                    <span className="flex flex-col items-center gap-1 text-gray-400">
+                        <Upload size={16} />
+                        <span className="text-[10px]">Select image</span>
+                    </span>
+                )}
             </button>
+            {imgSrc && !uploading && (
+                <button type="button" onClick={() => onChange('')} title="Remove image" aria-label="Remove image"
+                    className="absolute top-1 right-1 p-1 bg-red-600 text-white rounded-sm hover:bg-red-700">
+                    <X size={11} />
+                </button>
+            )}
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp" className="hidden"
                 onChange={e => { const file = e.target.files?.[0]; if (file) handleFile(file); e.target.value = ''; }} />
         </div>
@@ -114,6 +113,7 @@ const card = 'bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:b
 const grid12 = 'grid grid-cols-12 gap-x-4 gap-y-3.5';
 const cellQuarter = 'col-span-12 sm:col-span-6 lg:col-span-3';
 const cellHalf = 'col-span-12 sm:col-span-6';
+const cellThird = 'col-span-12 sm:col-span-6 lg:col-span-4';
 const variantCell = 'col-span-6 sm:col-span-4 lg:col-span-2';
 const sectionTitle = 'text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-3.5';
 const quickAddBtn = 'shrink-0 w-8 h-8 flex items-center justify-center rounded-md border border-gray-300 dark:border-gray-600 text-gray-500 hover:text-primary-600 hover:border-primary-400 dark:hover:text-primary-400 transition-colors';
@@ -202,7 +202,7 @@ function VariantForm({ v, onChange, onCancel, onSave, saving }: {
                     <input type="number" value={v.wholesale === '' ? '' : v.wholesale} min={0} step="0.01"
                         onChange={e => onChange('wholesale', e.target.value === '' ? '' : Number(e.target.value))}
                         onBlur={stripLeadingZeros}
-                        className={`${inp} ${wholesaleErr ? 'border-red-400 ring-1 ring-red-400' : ''}`}
+                        className={`${inp} ${wholesaleErr ? '!border-red-400 ring-1 ring-red-400' : ''}`}
                         placeholder="Optional" />
                     <p className={`text-[10px] mt-0.5 h-3.5 ${wholesaleErr ? 'text-red-500' : 'invisible'}`}>Must be at or below sale price</p>
                 </div>
@@ -211,7 +211,7 @@ function VariantForm({ v, onChange, onCancel, onSave, saving }: {
                     <input type="number" value={v.retail === '' ? '' : v.retail} min={0} step="0.01"
                         onChange={e => onChange('retail', e.target.value === '' ? '' : Number(e.target.value))}
                         onBlur={stripLeadingZeros}
-                        className={`${inp} ${retailErr ? 'border-red-400 ring-1 ring-red-400' : ''}`}
+                        className={`${inp} ${retailErr ? '!border-red-400 ring-1 ring-red-400' : ''}`}
                         placeholder="Optional" />
                     <p className={`text-[10px] mt-0.5 h-3.5 ${retailErr ? 'text-red-500' : 'invisible'}`}>Must be at or below sale price</p>
                 </div>
@@ -426,7 +426,7 @@ export function ProductForm() {
     }
 
     return (
-        <div className="space-y-4 pb-8">
+        <div className="space-y-4 pb-8 max-w-6xl">
             {/* Header */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">
@@ -461,8 +461,8 @@ export function ProductForm() {
             {/* Identity - image beside one full row of four fields */}
             <div className={card}>
                 <h2 className={sectionTitle}>Product Details</h2>
-                <div className="flex flex-col lg:flex-row gap-4">
-                    <div className="lg:w-44 shrink-0">
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <div className="shrink-0">
                         <label className={lbl}>Image</label>
                         <ImageUpload value={form.imageUrl} onChange={url => f('imageUrl', url)} onToast={showToast} />
                     </div>
@@ -475,11 +475,11 @@ export function ProductForm() {
                             <label className={lbl}>Urdu Name</label>
                             <input value={form.nameUrdu} onChange={e => f('nameUrdu', e.target.value)} className={inp} dir="rtl" lang="ur" placeholder="اردو نام (اردو بل پر پرنٹ ہوگا)" />
                         </div>
-                        <div className={cellHalf}>
+                        <div className={cellThird}>
                             <label className={lbl}>Barcode *</label>
                             <input value={baseUnit.barcode} onChange={e => setBaseUnit(p => ({ ...p, barcode: e.target.value }))} className={inp} placeholder="Unique barcode" />
                         </div>
-                        <div className={cellHalf}>
+                        <div className={cellThird}>
                             <label className={lbl}>Category *</label>
                             <div className="flex gap-1.5 items-center">
                                 <select value={form.categoryId ?? ''} onChange={e => f('categoryId', e.target.value ? Number(e.target.value) : undefined)} className={`${inp} flex-1`}>
@@ -491,7 +491,7 @@ export function ProductForm() {
                                 </button>
                             </div>
                         </div>
-                        <div className={cellHalf}>
+                        <div className={cellThird}>
                             <label className={lbl}>Brand</label>
                             <div className="flex gap-1.5 items-center">
                                 <select value={form.brandId ?? ''} onChange={e => f('brandId', e.target.value ? Number(e.target.value) : undefined)} className={`${inp} flex-1`}>
@@ -510,7 +510,7 @@ export function ProductForm() {
             {/* Pricing - two rows of four, sharing the same column edges */}
             <div className={card}>
                 <h2 className={sectionTitle}>Pricing</h2>
-                <div className={grid12}>
+                <div className={`${grid12} gap-y-4.5`}>
                     <div className={cellQuarter}>
                         <label className={lbl}>Cost Price *</label>
                         <input type="number" min={0} step="0.01" value={form.costPrice}
@@ -523,32 +523,27 @@ export function ProductForm() {
                             onChange={e => setBaseUnit(p => ({ ...p, price: Number(e.target.value) }))}
                             onBlur={stripLeadingZeros} className={inp} />
                     </div>
-                    <div className={cellQuarter}>
+                    <div className={`${cellQuarter} relative`}>
                         <label className={lbl}>Wholesale Price</label>
                         <input type="number" min={0} step="0.01"
                             value={baseUnit.wholesale === '' ? '' : baseUnit.wholesale}
                             onChange={e => setBaseUnit(p => ({ ...p, wholesale: e.target.value === '' ? '' : Number(e.target.value) }))}
                             onBlur={stripLeadingZeros}
-                            className={`${inp} ${wholesaleErr ? 'border-red-400 ring-1 ring-red-400' : ''}`}
+                            className={`${inp} ${wholesaleErr ? '!border-red-400 ring-1 ring-red-400' : ''}`}
                             placeholder="Optional" />
-                        {/* Space is reserved so a validation message never shifts the row */}
-                        <p className={`text-[10px] mt-0.5 h-3.5 ${wholesaleErr ? 'text-red-500' : 'invisible'}`}>Must be at or below sale price</p>
+                        {/* Floats into the row gap, so the message never shifts the grid */}
+                        {wholesaleErr && <p className="absolute text-[10px] leading-3 mt-0.5 text-red-500">Must be at or below sale price</p>}
                     </div>
-                    <div className={cellQuarter}>
+                    <div className={`${cellQuarter} relative`}>
                         <label className={lbl}>Retail Price</label>
                         <input type="number" min={0} step="0.01"
                             value={baseUnit.retail === '' ? '' : baseUnit.retail}
                             onChange={e => setBaseUnit(p => ({ ...p, retail: e.target.value === '' ? '' : Number(e.target.value) }))}
                             onBlur={stripLeadingZeros}
-                            className={`${inp} ${retailErr ? 'border-red-400 ring-1 ring-red-400' : ''}`}
+                            className={`${inp} ${retailErr ? '!border-red-400 ring-1 ring-red-400' : ''}`}
                             placeholder="Optional" />
-                        <p className={`text-[10px] mt-0.5 h-3.5 ${retailErr ? 'text-red-500' : 'invisible'}`}>Must be at or below sale price</p>
+                        {retailErr && <p className="absolute text-[10px] leading-3 mt-0.5 text-red-500">Must be at or below sale price</p>}
                     </div>
-                </div>
-
-                <hr className="my-4 border-gray-200 dark:border-gray-700" />
-
-                <div className={grid12}>
                     <div className={cellQuarter}>
                         <label className={lbl}>Tax Schedule</label>
                         <select value={form.taxSchduleId ?? ''} onChange={e => {
@@ -764,7 +759,7 @@ export function ProductVariantsPage() {
     if (!product) return null;
 
     return (
-        <div className="space-y-4 pb-8">
+        <div className="space-y-4 pb-8 max-w-6xl">
             {/* Header */}
             <div className="flex items-center justify-between flex-wrap gap-3">
                 <div className="flex items-center gap-3">

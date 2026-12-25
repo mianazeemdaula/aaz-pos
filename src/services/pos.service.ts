@@ -9,7 +9,7 @@ import type {
   Product, ProductVariant, Sale, Purchase,
   Employee, EmployeeAdvance, SalarySlip, Expense, RecurringExpense,
   Package, Promotion, Coupon, CouponCheck, AdvanceBooking, StockMovement, StockAudit, CustomerLoyalty, LoyaltySummary, HeldSale, HeldPurchase,
-  DashboardStats, User, CustomerLedgerEntry, SupplierLedgerEntry,
+  DashboardStats, CashierDashboardStats, User, CustomerLedgerEntry, SupplierLedgerEntry,
   CustomerPayment, SupplierPayment, TaxSchedule,
 } from '../types/pos';
 
@@ -270,6 +270,8 @@ export const heldService = {
 // ---- Reports ----
 export const reportService = {
   dashboard: () => apiClient.get<DashboardStats>(API_ENDPOINTS.reports.dashboard),
+  // Same endpoint: the server answers a cashier with their own figures only.
+  cashierDashboard: () => apiClient.get<CashierDashboardStats>(API_ENDPOINTS.reports.dashboard),
   downloadPdf: async (type: string, params?: object) => {
     const pdfEndpoints: Record<string, string> = {
       sales: API_ENDPOINTS.reports.salesPdf,

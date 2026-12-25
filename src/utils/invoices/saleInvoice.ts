@@ -177,7 +177,7 @@ async function buildSaleInvoiceAndSettings(
         coupon_discount: data.coupon?.discount,
         coupon_prize: data.coupon?.prize,
         customer_address: data.customer?.address || undefined,
-        extra_qrs: parseInvoiceQrs(dbCompany.invoiceQrCodes),
+        extra_qrs: parseInvoiceQrs(dbCompany.invoiceQrCodes).filter(q => q.enabled).map(({ label, data }) => ({ label, data })),
         logo_base64: logoBase64,
     };
     return { invoice, company: dbCompany };

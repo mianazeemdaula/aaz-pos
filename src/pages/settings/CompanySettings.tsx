@@ -8,7 +8,7 @@ import { apiClient } from '../../services/api';
 import { API_ENDPOINTS } from '../../config/api';
 import { SettingsHeader } from './SettingsHeader';
 import { AdminOnly } from './AdminOnly';
-import { inputCls, labelCls } from './formStyles';
+import { btnGhostCls, pageCls, inputCls, labelCls } from './formStyles';
 
 export function CompanySettings() {
   const { user } = useAuth();
@@ -89,7 +89,7 @@ export function CompanySettings() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={pageCls}>
       <SettingsHeader />
 
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 space-y-4">
@@ -207,7 +207,7 @@ export function CompanySettings() {
               </div>
             )}
             <div>
-              <label className="cursor-pointer px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 text-xs font-medium rounded-md flex items-center gap-1.5 border border-gray-300 dark:border-gray-600 transition-colors">
+              <label className={`${btnGhostCls} cursor-pointer`}>
                 <Upload size={14} /> Upload New Logo
                 <input
                   type="file"

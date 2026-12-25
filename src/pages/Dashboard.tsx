@@ -5,7 +5,8 @@ import {
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
 import { reportService } from '../services/pos.service';
-import type { DashboardStats } from '../types/pos';
+import type { DashboardStats, CashierDashboardStats } from '../types/pos';
+import { useAuth } from '../contexts/AuthContext';
 
 // Losses print as "−Rs 437.10", not "Rs -437.10".
 const fmt = (n: number) =>
@@ -96,8 +97,154 @@ const monthLabel = (ym: string) => {
   return new Date(y, m - 1, 1).toLocaleDateString('en-PK', { month: 'short', year: '2-digit' });
 };
 
+/** Recent bills, one value per column. */
+function RecentSalesTable({ sales }: { sales: { id: number; date: string; customer: string; total: number; due: number }[] }) {
+  if (sales.length === 0) return <p className="text-xs text-gray-500 dark:text-gray-400 py-6">No sales yet.</p>;
+  const th = 'px-2 py-1.5 font-medium';
+  const td = 'px-2 py-1.5 whitespace-nowrap';
+  return (
+    <div className="overflow-x-auto -mx-2">
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-xs text-gray-500 dark:text-gray-400">
+            <th className={th}>Bill</th>
+            <th className={th}>Date</th>
+            <th className={th}>Customer</th>
+            <th className={`${th} text-right`}>Total</th>
+            <th className={`${th} text-right`}>Due</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sales.map(s => (
+            <tr key={s.id} className="border-b border-gray-100 dark:border-gray-700/60 last:border-0">
+              <td className={`${td} tabular-nums text-gray-500 dark:text-gray-400`}>#{s.id}</td>
+              <td className={`${td} text-gray-500 dark:text-gray-400`}>
+                {new Date(s.date).toLocaleString('en-PK', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              </td>
+              <td className="px-2 py-1.5 text-gray-900 dark:text-gray-100 max-w-[10rem] truncate">{s.customer}</td>
+              <td className={`${td} text-right tabular-nums font-medium text-gray-900 dark:text-gray-100`}>{fmt(s.total)}</td>
+              <td className={`${td} text-right tabular-nums ${s.due > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-400'}`}>
+                {s.due > 0 ? fmt(s.due) : '—'}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 // ─── Main ────────────────────────────────────────────────────────────────────
 export function Dashboard() {
+  const { user } = useAuth();
+  return user?.role === 'CASHIER' ? <CashierDashboard /> : <BusinessDashboard />;
+}
+
+const Spinner = () => (
+  <div className="flex items-center justify-center py-24">
+    <div className="w-6 h-6 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
+  </div>
+);
+
+// ─── Cashier: own sales only ─────────────────────────────────────────────────
+function CashierDashboard() {
+  const { user } = useAuth();
+  const [stats, setStats] = useState<CashierDashboardStats | null>(null);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    reportService.cashierDashboard().then(setStats).catch(e => setError(e.message));
+  }, []);
+
+  if (error) return (
+    <div className="flex items-center gap-2 text-red-600 py-10 justify-center">
+      <AlertCircle size={16} /> {error}
+    </div>
+  );
+  if (!stats) return <Spinner />;
+
+  const { today, thisMonth, collections, heldCount, daily, recentSales } = stats;
+  const chartData = daily.map(d => ({ label: dayLabel(d.date), Sales: d.sales }));
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">My dashboard</h1>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {user?.name ? `${user.name} · ` : ''}
+            {new Date().toLocaleDateString('en-PK', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+          </p>
+        </div>
+        {heldCount > 0 && (
+          <div className="flex items-center gap-1.5 text-xs px-2.5 py-1 bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-700 rounded-md font-medium">
+            {plural(heldCount, 'held bill')}
+          </div>
+        )}
+      </div>
+
+      <section className={`${panel} grid grid-cols-2 lg:grid-cols-4 divide-x divide-gray-200 dark:divide-gray-700 [&>*:nth-child(3)]:max-lg:border-l-0 max-lg:[&>*:nth-child(n+3)]:border-t max-lg:[&>*:nth-child(n+3)]:border-gray-200 dark:max-lg:[&>*:nth-child(n+3)]:border-gray-700`}>
+        <Figure label="My sales today" value={fmt(today.salesTotal)} sub={plural(today.salesCount, 'bill')}
+          change={today.vsYesterday.salesGrowth} changeLabel="vs yesterday" />
+        <Figure label="Collected today" value={fmt(today.collected)} sub="net of change given" />
+        <Figure label="Returns today" value={fmt(today.returnsTotal)} sub={plural(today.returnsCount, 'return')} />
+        <Figure label="My sales this month" value={fmt(thisMonth.salesTotal)}
+          sub={`${plural(thisMonth.salesCount, 'bill')} · avg ${fmtK(thisMonth.avgBill)}`} />
+      </section>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <section className={`${panel} p-3 lg:col-span-2`}>
+          <h2 className={`${panelTitle} mb-2`}>My sales, last 7 days</h2>
+          <div className="text-gray-200 dark:text-gray-700">
+            <ResponsiveContainer width="100%" height={220}>
+              <AreaChart data={chartData} margin={{ top: 6, right: 6, left: -12, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="gMySales" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#2f5bea" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="#2f5bea" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid vertical={false} stroke="currentColor" />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#8b95a1' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#8b95a1' }} axisLine={false} tickLine={false} width={52}
+                  tickFormatter={v => (v >= 1000 ? `${(v / 1000).toFixed(0)}K` : v)} />
+                <Tooltip content={<ChartTip />} cursor={{ stroke: '#8b95a1', strokeDasharray: '3 3' }} />
+                <Area type="monotone" dataKey="Sales" stroke="#2f5bea" strokeWidth={2} fill="url(#gMySales)" dot={false} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+        </section>
+
+        <section className={`${panel} p-3`}>
+          <h2 className={`${panelTitle} mb-2`}>Collected today by account</h2>
+          {collections.length === 0 ? (
+            <p className="text-xs text-gray-500 dark:text-gray-400 py-6">No payments taken yet today.</p>
+          ) : (
+            <dl className="text-[13px]">
+              {collections.map(c => (
+                <div key={c.account} className="flex justify-between gap-3 py-1.5 border-b border-gray-100 dark:border-gray-700/60">
+                  <dt className="text-gray-600 dark:text-gray-400">{c.account}</dt>
+                  <dd className="tabular-nums text-gray-900 dark:text-gray-100">{fmt(c.amount)}</dd>
+                </div>
+              ))}
+              <div className="flex justify-between gap-3 pt-2 font-semibold text-gray-900 dark:text-gray-100">
+                <dt>Total</dt><dd className="tabular-nums">{fmt(today.collected)}</dd>
+              </div>
+            </dl>
+          )}
+        </section>
+      </div>
+
+      <section className={`${panel} p-3`}>
+        <h2 className={`${panelTitle} mb-1`}>My recent sales</h2>
+        <RecentSalesTable sales={recentSales} />
+      </section>
+    </div>
+  );
+}
+
+// ─── Admin / manager: whole business ─────────────────────────────────────────
+function BusinessDashboard() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -110,11 +257,7 @@ export function Dashboard() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return (
-    <div className="flex items-center justify-center py-24">
-      <div className="w-6 h-6 border-2 border-primary-600 border-t-transparent rounded-full animate-spin" />
-    </div>
-  );
+  if (loading) return <Spinner />;
   if (error) return (
     <div className="flex items-center gap-2 text-red-600 py-10 justify-center">
       <AlertCircle size={16} /> {error}
@@ -286,30 +429,7 @@ export function Dashboard() {
         {/* Recent sales */}
         <section className={`${panel} p-3`}>
           <h2 className={`${panelTitle} mb-1`}>Recent sales</h2>
-          {(recentSales?.length ?? 0) === 0 ? (
-            <p className="text-xs text-gray-500 dark:text-gray-400 py-6">No sales yet.</p>
-          ) : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-700/60">
-              {(recentSales ?? []).map(s => (
-                <li key={s.id} className="flex items-center justify-between gap-2 py-1.5">
-                  <div className="min-w-0">
-                    <p className="text-[13px] text-gray-900 dark:text-gray-100 truncate">
-                      <span className="tabular-nums text-gray-500 dark:text-gray-400">#{s.id}</span> {s.customer}
-                    </p>
-                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
-                      {new Date(s.date).toLocaleString('en-PK', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-[13px] font-medium tabular-nums text-gray-900 dark:text-gray-100">{fmt(s.total)}</p>
-                    {s.due > 0
-                      ? <p className="text-[11px] tabular-nums text-red-600 dark:text-red-400">Due {fmt(s.due)}</p>
-                      : <p className="text-[11px] text-gray-500 dark:text-gray-400">Paid</p>}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <RecentSalesTable sales={recentSales ?? []} />
         </section>
       </div>
     </div>

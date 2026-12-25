@@ -13,7 +13,8 @@
 // ─── Page chrome ────────────────────────────────────────────────────────────
 
 /** Outermost wrapper of a settings page. */
-export const pageCls = 'space-y-4';
+// Capped so short fields don't stretch across a wide screen.
+export const pageCls = 'space-y-3 max-w-5xl';
 
 /** The card a settings section sits in. */
 export const cardCls =
@@ -35,13 +36,13 @@ export const sectionTitleCls =
 export const sectionNoteCls = 'text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 leading-snug';
 
 // ─── Fields ─────────────────────────────────────────────────────────────────
+// Fields, labels and buttons come from the app-wide form classes, so settings
+// pages look like every other form in the app.
 
-export const inputCls =
-  'w-full px-2.5 py-1.5 text-xs border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-700/50 text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 outline-none transition-colors disabled:opacity-50';
-
-export const labelCls = 'block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1';
-
-export const hintCls = 'text-[10px] text-gray-400 dark:text-gray-500 mt-0.5 leading-snug';
+export {
+  fieldCls as inputCls, textareaCls, labelCls, hintCls, btnPrimaryCls,
+} from '../../components/ui/formClasses';
+import { btnSecondaryCls as sharedSecondary } from '../../components/ui/formClasses';
 
 /** Short fields, four across on a wide screen. */
 export const gridCls = 'grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2.5';
@@ -49,24 +50,19 @@ export const gridCls = 'grid grid-cols-2 md:grid-cols-4 gap-x-3 gap-y-2.5';
 /** Longer fields (addresses, notes, URLs), two across. */
 export const gridWideCls = 'grid grid-cols-1 md:grid-cols-2 gap-x-3 gap-y-2.5';
 
-export const checkboxCls =
-  'h-3.5 w-3.5 text-primary-600 rounded border-gray-300 focus:ring-primary-500';
+export const checkboxCls = 'h-3.5 w-3.5 accent-primary-600';
 
 /** Label text sitting beside a checkbox. */
-export const checkboxLabelCls = 'text-xs text-gray-700 dark:text-gray-300 cursor-pointer';
+export const checkboxLabelCls = 'text-[13px] text-gray-700 dark:text-gray-300 cursor-pointer';
 
 // ─── Buttons ────────────────────────────────────────────────────────────────
 
-const btnBase =
-  'font-medium rounded-md text-xs flex items-center gap-1.5 transition-colors disabled:opacity-50';
+/** Outline button; settings pages put icons in these, hence the flex row. */
+export const btnGhostCls = `${sharedSecondary} inline-flex items-center gap-1.5 disabled:opacity-50`;
 
-export const btnPrimaryCls = `px-4 py-1.5 bg-primary-600 hover:bg-primary-700 text-white shadow-sm ${btnBase}`;
+export const btnSecondaryCls = btnGhostCls;
 
-export const btnSecondaryCls = `px-3 py-1.5 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-200 border border-gray-300 dark:border-gray-600 ${btnBase}`;
-
-export const btnGhostCls = `px-3 py-1.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 ${btnBase}`;
-
-export const btnDangerCls = `px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white shadow-sm ${btnBase}`;
+export const btnDangerCls = 'h-8 px-3 text-[13px] font-medium bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded-md inline-flex items-center gap-1.5';
 
 /** Icon size that matches the compact buttons. */
 export const BTN_ICON = 13;

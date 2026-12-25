@@ -47,6 +47,17 @@ export function roundedCostPrice(variant: ProductVariant, product?: Product): nu
   return Math.ceil(round2(avg * (variant.factor || 1)));
 }
 
+/**
+ * The list a line can actually use: a variant without a retail or wholesale
+ * price, or a product without a known cost, falls back to MRP.
+ */
+export function availablePriceType(variant: ProductVariant, pt: PriceType, product?: Product): PriceType {
+  if (pt === 'Retail' && variant.retail == null) return 'MRP';
+  if (pt === 'Wholesale' && variant.wholesale == null) return 'MRP';
+  if (pt === 'Cost' && roundedCostPrice(variant, product) <= 0) return 'MRP';
+  return pt;
+}
+
 export function getVariantPrice(variant: ProductVariant, pt: PriceType, product?: Product): number {
   if (pt === 'Cost') return roundedCostPrice(variant, product);
   if (pt === 'Retail' && variant.retail != null) return round2(variant.retail);

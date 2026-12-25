@@ -9,7 +9,9 @@ interface ModalProps {
   size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'w-1/2';
 }
 
-const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl', '2xl': 'max-w-2xl', 'w-1/2': 'w-1/2' };
+// 'w-1/2' needs a breakpoint variant to beat the dialog's own w-full; below xl
+// the dialog stays full width so wide contents still fit.
+const sizes = { sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg', xl: 'max-w-xl', '2xl': 'max-w-2xl', 'w-1/2': 'xl:w-1/2' };
 
 export function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
   useEffect(() => {

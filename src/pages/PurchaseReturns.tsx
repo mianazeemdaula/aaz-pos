@@ -4,6 +4,7 @@ import { Search, Eye, Printer, RotateCcw, Loader2, X, Pencil } from 'lucide-reac
 import { useGlobalSettings } from '../contexts/SettingsContext';
 import { purchaseService, accountService } from '../services/pos.service';
 import { Pagination } from '../components/ui/Pagination';
+import { controlCls, fieldCls, textareaCls, labelCls, btnPrimaryCls, btnSecondaryCls } from '../components/ui/formClasses';
 import type { Purchase, Account } from '../types/pos';
 
 const fmt = (n: number) => `Rs ${Math.abs(n).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -198,24 +199,24 @@ export function PurchaseReturns() {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3">
-          <input type="date" value={purFrom} onChange={e => handleFromChange(e.target.value)} className="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none" />
+          <input type="date" value={purFrom} onChange={e => handleFromChange(e.target.value)} className={controlCls} aria-label="From" />
           <span className="text-gray-400 text-sm">to</span>
-          <input type="date" value={purTo} onChange={e => handleToChange(e.target.value)} className="px-2 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none" />
+          <input type="date" value={purTo} onChange={e => handleToChange(e.target.value)} className={controlCls} aria-label="To" />
           {(purFrom || purTo) && (
-            <button onClick={() => { setPurFrom(''); setPurTo(''); loadPurchases(1, '', '', purQ); }} title="Clear Date Filter" className="px-2 py-1 text-xs text-gray-500 hover:text-red-600 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700/50">
+            <button onClick={() => { setPurFrom(''); setPurTo(''); loadPurchases(1, '', '', purQ); }} title="Clear Date Filter" className={btnSecondaryCls}>
               Clear Dates
             </button>
           )}
           <div className="relative flex-1 min-w-40">
             <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400" />
-            <input value={purQ} onChange={e => setPurQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} placeholder="Search purchase #, invoice #, supplier, item..." className="w-full pl-7 pr-7 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+            <input value={purQ} onChange={e => setPurQ(e.target.value)} onKeyDown={e => e.key === 'Enter' && handleSearch()} placeholder="Search purchase #, invoice #, supplier, item..." className={`${fieldCls} !pl-7 !pr-7`} />
             {purQ && (
               <button onClick={() => { setPurQ(''); loadPurchases(1, purFrom, purTo, ''); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
                 <X size={13} />
               </button>
             )}
           </div>
-          <button onClick={handleSearch} className="px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-sm rounded-lg">Search</button>
+          <button onClick={handleSearch} className={btnPrimaryCls}>Search</button>
         </div>
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
           {purLoading ? <div className="flex justify-center py-10"><Loader2 size={20} className="text-primary-600 animate-spin" /></div>
@@ -329,7 +330,7 @@ export function PurchaseReturns() {
                     <RotateCcw size={13} /> Return
                   </button>
                 )}
-                <button onClick={() => setViewPurchase(null)} className="ml-auto px-3 py-1.5 bg-primary-600 hover:bg-primary-700 text-white text-sm rounded-lg">Close</button>
+                <button onClick={() => setViewPurchase(null)} className={`${btnPrimaryCls} ml-auto`}>Close</button>
               </div>
             </div>
           </div>
@@ -360,7 +361,7 @@ export function PurchaseReturns() {
                         const v = Math.min(item.maxQty, Math.max(0, parseInt(e.target.value) || 0));
                         setReturnItems(prev => prev.map((x, n) => n === i ? { ...x, qty: v } : x));
                       }}
-                      className="w-16 text-center px-1 py-1 text-sm border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+                      className={`${controlCls} w-16 text-center !px-1`}
                     />
                   </div>
                 ))}
@@ -377,11 +378,11 @@ export function PurchaseReturns() {
                     </div>
 
                     <div className="space-y-1">
-                      <label className="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Refund Account {!returnPurchase.supplierId && <span className="text-red-500">*</span>}</label>
+                      <label className={labelCls}>Refund account {!returnPurchase.supplierId && <span className="text-red-500">*</span>}</label>
                       <select
                         value={selectedAccountId}
                         onChange={e => setSelectedAccountId(e.target.value ? Number(e.target.value) : '')}
-                        className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-1.5 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none"
+                        className={fieldCls}
                       >
                         <option value="">{returnPurchase.supplierId ? '-- Credit to Ledger (Supplier Credit) --' : '-- Select Payment Account --'}</option>
                         {accounts.map(acc => (
@@ -392,12 +393,12 @@ export function PurchaseReturns() {
 
                     {selectedAccountId && (
                       <div className="space-y-1">
-                        <label className="text-xs font-semibold text-gray-500 uppercase dark:text-gray-400">Refund Amount (Autofilled)</label>
+                        <label className={labelCls}>Refund amount (autofilled)</label>
                         <input
                           type="text"
                           readOnly
                           value={`Rs ${returnItems.reduce((s, i) => s + i.qty * i.unitCost, 0).toLocaleString('en-PK', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-                          className="w-full border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 rounded-lg px-3 py-1.5 text-sm text-gray-500 dark:text-gray-400 outline-none"
+                          className={`${fieldCls} !bg-gray-50 dark:!bg-gray-800 !text-gray-500`}
                         />
                       </div>
                     )}
@@ -405,12 +406,12 @@ export function PurchaseReturns() {
                 )}
                 <textarea value={returnReason} onChange={e => setReturnReason(e.target.value)}
                   placeholder="Reason for return (optional)" rows={2}
-                  className="w-full border border-gray-300 dark:border-gray-600 rounded-lg px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none resize-none" />
+                  className={textareaCls} />
               </div>
               <div className="flex gap-2 px-5 py-3 border-t border-gray-200 dark:border-gray-700">
-                <button onClick={() => setReturnPurchase(null)} className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-400 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50">Cancel</button>
+                <button onClick={() => setReturnPurchase(null)} className={btnSecondaryCls}>Cancel</button>
                 <button onClick={submitReturn} disabled={returnLoading || !returnItems.some(i => i.qty > 0)}
-                  className="ml-auto flex items-center gap-1.5 px-4 py-1.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm rounded-lg">
+                  className={`${btnPrimaryCls} ml-auto !bg-orange-500 hover:!bg-orange-600`}>
                   {returnLoading ? <Loader2 size={13} className="animate-spin" /> : <RotateCcw size={13} />}
                   Process Return
                 </button>

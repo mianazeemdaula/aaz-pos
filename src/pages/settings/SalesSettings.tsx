@@ -5,6 +5,8 @@ import {
 import { useAuth } from '../../contexts/AuthContext';
 import { useGlobalSettings } from '../../contexts/SettingsContext';
 import { SettingsHeader } from './SettingsHeader';
+import { pageCls } from './formStyles';
+import { controlCls, btnPrimaryCls, btnSecondaryCls } from '../../components/ui/formClasses';
 import { AdminOnly } from './AdminOnly';
 import { parseDiscountType } from '../../components/sale/cart-rules';
 
@@ -82,7 +84,7 @@ export function SalesSettings() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={pageCls}>
       <SettingsHeader />
 
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 space-y-4">
@@ -242,7 +244,7 @@ export function SalesSettings() {
                 min={0}
                 value={(appSettings.maxCashierDiscount as number) ?? 10}
                 onChange={e => setAppSettings(a => ({ ...a, maxCashierDiscount: Number(e.target.value) }))}
-                className="w-20 text-right px-2 py-1 text-xs border border-gray-300 dark:border-gray-600 rounded bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 focus:ring-1 focus:ring-primary-500 outline-none font-semibold"
+                className={`${controlCls} w-20 text-right font-semibold`}
               />
               <span className="text-xs text-gray-500 font-semibold">%</span>
             </div>
@@ -269,7 +271,7 @@ export function SalesSettings() {
               type="button"
               onClick={handleReset}
               disabled={saving}
-              className="px-3 py-1.5 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-md text-xs transition-colors"
+              className={btnSecondaryCls}
             >
               Reset Form
             </button>
@@ -277,7 +279,7 @@ export function SalesSettings() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-1.5 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-md text-xs flex items-center gap-1.5 shadow-sm transition-colors"
+              className={btnPrimaryCls}
             >
               {saving ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
               <span>Save Sales Rules</span>

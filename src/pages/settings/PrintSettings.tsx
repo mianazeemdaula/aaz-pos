@@ -5,7 +5,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useGlobalSettings, type CompanySettings } from '../../contexts/SettingsContext';
 import { SettingsHeader } from './SettingsHeader';
 import { AdminOnly } from './AdminOnly';
-import { inputCls, labelCls } from './formStyles';
+import { pageCls, inputCls, textareaCls, labelCls } from './formStyles';
 
 type PrintForm = Pick<CompanySettings, 'invoiceLanguage' | 'invoiceNote' | 'invoiceNoteUrdu' | 'luckyDrawCopies' | 'luckyDrawCut' | 'invoiceQrCodes'>;
 
@@ -55,7 +55,7 @@ export function PrintSettings() {
   };
 
   return (
-    <div className="space-y-3">
+    <div className={pageCls}>
       <SettingsHeader />
 
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm p-4 space-y-4">
@@ -105,7 +105,7 @@ export function PrintSettings() {
               rows={3}
               value={form.invoiceNote}
               onChange={e => setForm(f => ({ ...f, invoiceNote: e.target.value }))}
-              className={`${inputCls} resize-none`}
+              className={textareaCls}
               placeholder="Thank you for shopping with us! Goods once sold can be returned within 7 days with original receipt."
             />
           </div>
@@ -119,7 +119,7 @@ export function PrintSettings() {
               lang="ur"
               value={form.invoiceNoteUrdu}
               onChange={e => setForm(f => ({ ...f, invoiceNoteUrdu: e.target.value }))}
-              className={`${inputCls} resize-none`}
+              className={textareaCls}
               placeholder="خریداری کا شکریہ! فروخت شدہ مال اصل رسید کے ساتھ 7 دن میں واپس ہو سکتا ہے۔"
             />
           </div>
@@ -133,7 +133,7 @@ export function PrintSettings() {
             {form.invoiceQrCodes.length < MAX_INVOICE_QRS && (
               <button
                 type="button"
-                onClick={() => setForm(f => ({ ...f, invoiceQrCodes: [...f.invoiceQrCodes, { label: '', data: '' }] }))}
+                onClick={() => setForm(f => ({ ...f, invoiceQrCodes: [...f.invoiceQrCodes, { label: '', data: '', enabled: true }] }))}
                 className="inline-flex items-center gap-1 text-xs font-medium text-primary-600 hover:text-primary-700"
               >
                 <Plus size={13} /> Add QR code
@@ -141,14 +141,25 @@ export function PrintSettings() {
             )}
           </div>
           <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">
-            Printed side by side at the foot of every sale invoice, up to {MAX_INVOICE_QRS}: a payment account, your social media page, a review link.
+            Printed side by side at the foot of every sale invoice, up to {MAX_INVOICE_QRS}: a payment account, your social media page, a review link. Switch a code off to stop printing it without losing it.
           </p>
           {form.invoiceQrCodes.length === 0 ? (
             <p className="text-[11px] text-gray-400 italic">No QR codes. Invoices print without them.</p>
           ) : (
             <div className="space-y-2">
               {form.invoiceQrCodes.map((q, i) => (
-                <div key={i} className="grid grid-cols-1 md:grid-cols-[14rem_1fr_auto] gap-2 items-end">
+                <div key={i} className="grid grid-cols-1 md:grid-cols-[auto_14rem_1fr_auto] gap-2 items-end">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={q.enabled}
+                    aria-label={`Print QR code ${i + 1} on invoices`}
+                    title={q.enabled ? 'Printed on invoices. Click to turn off.' : 'Not printed. Click to turn on.'}
+                    onClick={() => setForm(f => ({ ...f, invoiceQrCodes: f.invoiceQrCodes.map((x, j) => (j === i ? { ...x, enabled: !x.enabled } : x)) }))}
+                    className={`mb-2 relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors ${q.enabled ? 'bg-primary-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-sm transition-transform mt-0.5 ${q.enabled ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
+                  </button>
                   <div>
                     <label htmlFor={`qr-label-${i}`} className={labelCls}>Caption</label>
                     <input

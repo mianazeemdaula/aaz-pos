@@ -9,10 +9,25 @@ import { userService, categoryService, brandService } from '../services/pos.serv
 import type { Customer, Supplier, User, Category, Brand } from '../types/pos';
 import { REPORTS, REPORT_GROUPS, findReport, reportPath, type ReportId } from '../config/reports';
 import { buildCategoryTree, renderCategorySelectOptions } from '../utils/categories';
+import { controlCls, btnPrimaryCls } from '../components/ui/formClasses';
 
-const today = new Date().toISOString().slice(0, 10);
+/** Local calendar date as YYYY-MM-DD (toISOString would shift it by the UTC offset). */
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = ymd(new Date());
 const monthStart = today.slice(0, 8) + '01';
-const inputCls = 'px-2.5 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500';
+const inputCls = controlCls;
+
+/** Quick periods for any dated report; picking one fills the date range. */
+const PRESETS: { id: string; label: string; range: () => [string, string] }[] = [
+  { id: 'today', label: 'Today', range: () => [today, today] },
+  { id: 'yesterday', label: 'Yesterday', range: () => { const d = new Date(); d.setDate(d.getDate() - 1); return [ymd(d), ymd(d)]; } },
+  { id: 'week', label: 'This week', range: () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return [ymd(d), today]; } },
+  { id: 'month', label: 'This month', range: () => [monthStart, today] },
+  { id: 'last-month', label: 'Last month', range: () => { const n = new Date(); return [ymd(new Date(n.getFullYear(), n.getMonth() - 1, 1)), ymd(new Date(n.getFullYear(), n.getMonth(), 0))]; } },
+  { id: 'quarter', label: 'Last 3 months', range: () => { const n = new Date(); return [ymd(new Date(n.getFullYear(), n.getMonth() - 2, 1)), today]; } },
+  { id: 'year', label: 'This year', range: () => [`${today.slice(0, 4)}-01-01`, today] },
+  { id: 'last-year', label: 'Last year', range: () => { const y = Number(today.slice(0, 4)) - 1; return [`${y}-01-01`, `${y}-12-31`]; } },
+];
 
 export function Reports() {
   const location = useLocation();
@@ -232,9 +247,15 @@ export function Reports() {
 
         {active.params.includes('dates') && (
           <>
-            <input type="date" value={from} onChange={e => setFrom(e.target.value)} className={inputCls} />
+            <select aria-label="Period" value={PRESETS.find(p => { const [a, b] = p.range(); return a === from && b === to; })?.id ?? ''}
+              onChange={e => { const p = PRESETS.find(x => x.id === e.target.value); if (p) { const [a, b] = p.range(); setFrom(a); setTo(b); } }}
+              className={`${inputCls} w-36`}>
+              <option value="">Custom range</option>
+              {PRESETS.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+            </select>
+            <input type="date" aria-label="From" value={from} onChange={e => setFrom(e.target.value)} className={inputCls} />
             <span className="text-gray-400 text-xs">to</span>
-            <input type="date" value={to} onChange={e => setTo(e.target.value)} className={inputCls} />
+            <input type="date" aria-label="To" value={to} onChange={e => setTo(e.target.value)} className={inputCls} />
           </>
         )}
         {active.params.includes('date') && (
@@ -244,7 +265,7 @@ export function Reports() {
         <button
           onClick={generate}
           disabled={!canGenerate || loading}
-          className="flex items-center gap-1.5 px-4 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 text-white rounded-lg disabled:opacity-40 transition-colors font-medium"
+          className={btnPrimaryCls}
         >
           {loading ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
           Generate

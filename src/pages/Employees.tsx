@@ -3,6 +3,7 @@ import { Search, Plus, Pencil, Trash2, Loader2, Banknote } from 'lucide-react';
 import { Pagination } from '../components/ui/Pagination';
 import { employeeService, accountService } from '../services/pos.service';
 import { Modal } from '../components/ui/Modal';
+import { fieldCls, labelCls, hintCls, sectionCls, legendCls, footerCls, btnSecondaryCls, btnPrimaryCls } from '../components/ui/formClasses';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { formatCNIC, formatPhone, handleCNICInput, handlePhoneInput, MONTH_NAMES, getMonthName } from '../utils/formatters';
 import type { Employee, EmployeeAdvance, Account } from '../types/pos';
@@ -168,12 +169,13 @@ export function Employees() {
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
         <div className="p-3 border-b border-gray-200 dark:border-gray-700">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
             <input
               value={q}
               onChange={e => { setQ(e.target.value); setPage(1); }}
               placeholder="Search by name, designation, phone..."
-              className="w-full pl-9 pr-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
+              aria-label="Search employees"
+              className={`${fieldCls} !pl-9`}
             />
           </div>
         </div>
@@ -242,93 +244,53 @@ export function Employees() {
         )}
       </div>
 
-      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Employee' : 'Add Employee'} size="md">
-        <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+      <Modal open={!!modal} onClose={() => setModal(null)} title={modal?.mode === 'edit' ? 'Edit Employee' : 'Add Employee'} size="2xl">
+        <div className="space-y-4">
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Employee</legend>
             <div className="col-span-2">
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Full Name *</label>
-              <input
-                value={form.name ?? ''}
-                onChange={e => f('name', e.target.value)}
-                placeholder="e.g. Ali Hassan"
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
+              <label htmlFor="emp-name" className={labelCls}>Full name *</label>
+              <input id="emp-name" autoFocus value={form.name ?? ''} onChange={e => f('name', e.target.value)} placeholder="e.g. Ali Hassan" className={fieldCls} />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Phone</label>
-              <input
-                value={formatPhone(form.phone) === '—' ? '' : (form.phone ? handlePhoneInput(form.phone).display : '')}
-                onChange={e => { const { raw } = handlePhoneInput(e.target.value); f('phone', raw); }}
-                placeholder="03xx-xxxxxxx"
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
+              <label htmlFor="emp-phone" className={labelCls}>Phone</label>
+              <input id="emp-phone" value={formatPhone(form.phone) === '—' ? '' : (form.phone ? handlePhoneInput(form.phone).display : '')}
+                onChange={e => { const { raw } = handlePhoneInput(e.target.value); f('phone', raw); }} placeholder="03xx-xxxxxxx" className={fieldCls} />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">CNIC</label>
-              <input
-                value={formatCNIC(form.cnic) === '—' ? '' : (form.cnic ? handleCNICInput(form.cnic).display : '')}
-                onChange={e => { const { raw } = handleCNICInput(e.target.value); f('cnic', raw); }}
-                placeholder="xxxxx-xxxxxxx-x"
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
+              <label htmlFor="emp-cnic" className={labelCls}>CNIC</label>
+              <input id="emp-cnic" value={formatCNIC(form.cnic) === '—' ? '' : (form.cnic ? handleCNICInput(form.cnic).display : '')}
+                onChange={e => { const { raw } = handleCNICInput(e.target.value); f('cnic', raw); }} placeholder="xxxxx-xxxxxxx-x" className={fieldCls} />
+            </div>
+            <div className="col-span-2">
+              <label htmlFor="emp-desig" className={labelCls}>Designation</label>
+              <input id="emp-desig" value={form.designation ?? ''} onChange={e => f('designation', e.target.value)} placeholder="e.g. Cashier" className={fieldCls} />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Designation</label>
-              <input
-                value={form.designation ?? ''}
-                onChange={e => f('designation', e.target.value)}
-                placeholder="e.g. Cashier"
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
+              <label htmlFor="emp-join" className={labelCls}>Join date</label>
+              <input id="emp-join" type="date" value={form.joiningDate ?? ''} onChange={e => f('joiningDate', e.target.value)} className={fieldCls} />
+            </div>
+          </fieldset>
+          <fieldset className={sectionCls}>
+            <legend className={legendCls}>Pay</legend>
+            <div>
+              <label htmlFor="emp-salary" className={labelCls}>Monthly salary (Rs)</label>
+              <input id="emp-salary" type="number" value={form.baseSalary ?? 0} min={0} onChange={e => f('baseSalary', Number(e.target.value))} className={fieldCls} />
             </div>
             <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Monthly Salary (Rs)</label>
-              <input
-                type="number"
-                value={form.baseSalary ?? 0}
-                min={0}
-                onChange={e => f('baseSalary', Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
+              <label htmlFor="emp-adv" className={labelCls}>Advance limit (Rs)</label>
+              <input id="emp-adv" type="number" value={form.advanceLimit ?? 0} min={0} onChange={e => f('advanceLimit', Number(e.target.value))} className={fieldCls} />
             </div>
-            <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Advance Limit (Rs, 0 = no limit)</label>
-              <input
-                type="number"
-                value={form.advanceLimit ?? 0}
-                min={0}
-                onChange={e => f('advanceLimit', Number(e.target.value))}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Join Date</label>
-              <input
-                type="date"
-                value={form.joiningDate ?? ''}
-                onChange={e => f('joiningDate', e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500"
-              />
-            </div>
-            <div className="flex items-end pb-1">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input type="checkbox" checked={form.active ?? true} onChange={e => f('active', e.target.checked)} className="rounded" />
-                <span className="text-sm text-gray-700 dark:text-gray-300">Active Employee</span>
-              </label>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              onClick={() => setModal(null)}
-              className="px-3 py-1.5 text-sm border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={save}
-              disabled={saving || !form.name?.trim()}
-              className="px-3 py-1.5 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center gap-1.5"
-            >
+            <p className={`col-span-full -mt-1.5 ${hintCls}`}>An advance limit of 0 means no limit.</p>
+          </fieldset>
+        </div>
+        <div className={`${footerCls} !justify-between items-center`}>
+          <label className="inline-flex items-center gap-2 text-[13px] text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+            <input type="checkbox" checked={form.active ?? true} onChange={e => f('active', e.target.checked)} className="w-3.5 h-3.5 accent-primary-600" /> Active employee
+          </label>
+          <div className="flex gap-2">
+            <button onClick={() => setModal(null)} className={btnSecondaryCls}>Cancel</button>
+            <button onClick={save} disabled={saving || !form.name?.trim()} className={btnPrimaryCls}>
               {saving && <Loader2 size={13} className="animate-spin" />} Save
             </button>
           </div>
@@ -356,23 +318,23 @@ export function Employees() {
               <p className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Give Advance</p>
               <div className="space-y-3">
                 <div>
-                  <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Amount *</label>
+                  <label className={labelCls}>Amount *</label>
                   <input type="number" value={advForm.amount} min={1} onChange={e => setAdvForm(p => ({ ...p, amount: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                    className={fieldCls} />
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Account *</label>
+                  <label className={labelCls}>Account *</label>
                   <select value={advForm.accountId} onChange={e => setAdvForm(p => ({ ...p, accountId: Number(e.target.value) }))}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+                    className={fieldCls}>
                     <option value={0} disabled>Select account</option>
                     {accounts.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Month</label>
+                    <label className={labelCls}>Month</label>
                     <select value={advForm.month} onChange={e => setAdvForm(p => ({ ...p, month: Number(e.target.value) }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500">
+                      className={fieldCls}>
                       {MONTH_NAMES.map((m, i) => {
                         const isDisabled = advForm.year === new Date().getFullYear() && (i + 1) < (new Date().getMonth() + 1);
                         return <option key={i} value={i + 1} disabled={isDisabled}>{m}</option>;
@@ -380,19 +342,19 @@ export function Employees() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Year</label>
+                    <label className={labelCls}>Year</label>
                     <input type="number" value={advForm.year} min={new Date().getFullYear()} onChange={e => setAdvForm(p => ({ ...p, year: Number(e.target.value) }))}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                      className={fieldCls} />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-medium text-gray-600 dark:text-gray-400 block mb-1">Reason</label>
+                  <label className={labelCls}>Reason</label>
                   <input value={advForm.reason} onChange={e => setAdvForm(p => ({ ...p, reason: e.target.value }))} placeholder="Optional reason"
-                    className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 outline-none focus:ring-2 focus:ring-primary-500" />
+                    className={fieldCls} />
                 </div>
               </div>
               <button onClick={createAdvance} disabled={advSaving || !advForm.amount || !advForm.accountId}
-                className="w-full px-4 py-2 text-sm bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white rounded-lg flex items-center justify-center gap-1.5 font-semibold transition-colors">
+                className={`${btnPrimaryCls} w-full justify-center`}>
                 {advSaving && <Loader2 size={13} className="animate-spin" />} Give Advance
               </button>
             </div>
